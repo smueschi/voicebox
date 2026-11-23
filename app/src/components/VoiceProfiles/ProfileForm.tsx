@@ -37,6 +37,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
 import type { EffectConfig, PresetVoice, VoiceType } from '@/lib/api/types';
+import { ENGINE_GUIDE, engineBestFor } from '@/lib/constants/engineGuide';
 import {
   engineSupportsLanguage,
   LANGUAGE_CODES,
@@ -44,10 +45,9 @@ import {
   type LanguageCode,
   recommendedEngine,
 } from '@/lib/constants/languages';
-import { ENGINE_GUIDE, engineBestFor } from '@/lib/constants/engineGuide';
 import { useAudioPlayer } from '@/lib/hooks/useAudioPlayer';
-import { useGpuQwenAvailable } from '@/lib/hooks/useGpuQwen';
 import { useAudioRecording } from '@/lib/hooks/useAudioRecording';
+import { useGpuQwenAvailable } from '@/lib/hooks/useGpuQwen';
 import {
   useAddSample,
   useCreateProfile,
@@ -64,10 +64,10 @@ import { usePlatform } from '@/platform/PlatformContext';
 import { useServerStore } from '@/stores/serverStore';
 import { type ProfileFormDraft, useUIStore } from '@/stores/uiStore';
 import { AudioSampleRecording } from './AudioSampleRecording';
-import { ReadAloudPrompt } from './ReadAloudPrompt';
 import { AudioSampleSystem } from './AudioSampleSystem';
 import { AudioSampleUpload } from './AudioSampleUpload';
 import { ClipPicker } from './ClipPicker';
+import { ReadAloudPrompt } from './ReadAloudPrompt';
 import { SampleList } from './SampleList';
 
 const MAX_AUDIO_DURATION_SECONDS = 30;
@@ -1180,22 +1180,25 @@ export function ProfileForm() {
                                 onUseText={(text) =>
                                   form.setValue('referenceText', text, { shouldValidate: true })
                                 }
-                              />
-                              <FormField
-                                control={form.control}
-                                name="sampleFile"
-                                render={() => (
-                                  <AudioSampleRecording
-                                    file={selectedFile}
-                                    isRecording={isRecording}
-                                    duration={duration}
-                                    onStart={startRecording}
-                                    onStop={stopRecording}
-                                    onCancel={handleCancelRecording}
-                                    onTranscribe={handleTranscribe}
-                                    onPlayPause={handlePlayPause}
-                                    isPlaying={isPlaying}
-                                    isTranscribing={transcribe.isPending}
+                                renderRecorder={(compact) => (
+                                  <FormField
+                                    control={form.control}
+                                    name="sampleFile"
+                                    render={() => (
+                                      <AudioSampleRecording
+                                        file={selectedFile}
+                                        isRecording={isRecording}
+                                        duration={duration}
+                                        onStart={startRecording}
+                                        onStop={stopRecording}
+                                        onCancel={handleCancelRecording}
+                                        onTranscribe={handleTranscribe}
+                                        onPlayPause={handlePlayPause}
+                                        isPlaying={isPlaying}
+                                        isTranscribing={transcribe.isPending}
+                                        compact={compact}
+                                      />
+                                    )}
                                   />
                                 )}
                               />
@@ -1235,6 +1238,7 @@ export function ProfileForm() {
                                   <Textarea
                                     placeholder={t('profileForm.fields.referenceTextPlaceholder')}
                                     className="min-h-[100px]"
+                                    autoResize
                                     {...field}
                                   />
                                 </FormControl>
@@ -1490,7 +1494,9 @@ export function ProfileForm() {
                           engine: recommendedLabel ?? '',
                         })}
                       </p>
-                    ) : isSampleBasedProfile && defaultEngine === 'qwen' && recommended === 'qwen_cpp' ? (
+                    ) : isSampleBasedProfile &&
+                      defaultEngine === 'qwen' &&
+                      recommended === 'qwen_cpp' ? (
                       <p className="text-xs text-muted-foreground">
                         {t('profileForm.fields.engineGpuFaster')}{' '}
                         <button

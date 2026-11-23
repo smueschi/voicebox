@@ -22,17 +22,17 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
+import type { LanguageCode } from '@/lib/constants/languages';
 import { useAudioPlayer } from '@/lib/hooks/useAudioPlayer';
 import { useAudioRecording } from '@/lib/hooks/useAudioRecording';
-import type { LanguageCode } from '@/lib/constants/languages';
 import { useAddSample, useProfile } from '@/lib/hooks/useProfiles';
 import { useSystemAudioCapture } from '@/lib/hooks/useSystemAudioCapture';
 import { useTranscription } from '@/lib/hooks/useTranscription';
 import { usePlatform } from '@/platform/PlatformContext';
 import { AudioSampleRecording } from './AudioSampleRecording';
-import { ReadAloudPrompt } from './ReadAloudPrompt';
 import { AudioSampleSystem } from './AudioSampleSystem';
 import { AudioSampleUpload } from './AudioSampleUpload';
+import { ReadAloudPrompt } from './ReadAloudPrompt';
 
 const sampleSchema = z.object({
   file: z.instanceof(File, { message: 'Please select an audio file' }),
@@ -275,23 +275,28 @@ export function SampleUpload({ profileId, open, onOpenChange }: SampleUploadProp
                 <ReadAloudPrompt
                   file={selectedFile}
                   language={(profile?.language ?? 'en') as LanguageCode}
-                  onUseText={(text) => form.setValue('referenceText', text, { shouldValidate: true })}
-                />
-                <FormField
-                  control={form.control}
-                  name="file"
-                  render={() => (
-                    <AudioSampleRecording
-                      file={selectedFile}
-                      isRecording={isRecording}
-                      duration={duration}
-                      onStart={startRecording}
-                      onStop={stopRecording}
-                      onCancel={handleCancelRecording}
-                      onTranscribe={handleTranscribe}
-                      onPlayPause={handlePlayPause}
-                      isPlaying={isPlaying}
-                      isTranscribing={transcribe.isPending}
+                  onUseText={(text) =>
+                    form.setValue('referenceText', text, { shouldValidate: true })
+                  }
+                  renderRecorder={(compact) => (
+                    <FormField
+                      control={form.control}
+                      name="file"
+                      render={() => (
+                        <AudioSampleRecording
+                          file={selectedFile}
+                          isRecording={isRecording}
+                          duration={duration}
+                          onStart={startRecording}
+                          onStop={stopRecording}
+                          onCancel={handleCancelRecording}
+                          onTranscribe={handleTranscribe}
+                          onPlayPause={handlePlayPause}
+                          isPlaying={isPlaying}
+                          isTranscribing={transcribe.isPending}
+                          compact={compact}
+                        />
+                      )}
                     />
                   )}
                 />
@@ -331,6 +336,7 @@ export function SampleUpload({ profileId, open, onOpenChange }: SampleUploadProp
                     <Textarea
                       placeholder="Enter the exact text spoken in the audio..."
                       className="min-h-[100px]"
+                      autoResize
                       {...field}
                     />
                   </FormControl>

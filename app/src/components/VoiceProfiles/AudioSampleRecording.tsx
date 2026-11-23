@@ -34,6 +34,8 @@ interface AudioSampleRecordingProps {
   isPlaying: boolean;
   isTranscribing?: boolean;
   showWaveform?: boolean;
+  /** One slim row instead of the large box, for use next to a text to read aloud. */
+  compact?: boolean;
 }
 
 export function AudioSampleRecording({
@@ -48,13 +50,14 @@ export function AudioSampleRecording({
   isPlaying,
   isTranscribing = false,
   showWaveform = true,
+  compact = false,
 }: AudioSampleRecordingProps) {
   const { t } = useTranslation();
   const [audioStream, setAudioStream] = useState<MediaStream | null>(null);
 
   // Request microphone access when component mounts
   useEffect(() => {
-    if (!showWaveform) return;
+    if (!showWaveform || compact) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
 
     let stream: MediaStream | null = null;
@@ -76,7 +79,77 @@ export function AudioSampleRecording({
         });
       }
     };
-  }, [showWaveform]);
+  }, [showWaveform, compact]);
+
+  if (compact) {
+    return (
+      <FormItem>
+        <FormControl>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {!isRecording && !file && (
+              <>
+                <Button type="button" onClick={onStart} className="flex items-center gap-2">
+                  <Mic className="h-4 w-4" />
+                  {t('audioSample.startRecording')}
+                </Button>
+                <span className="text-xs text-muted-foreground">{t('audioSample.recordHint')}</span>
+              </>
+            )}
+
+            {isRecording && (
+              <>
+                <Button
+                  type="button"
+                  onClick={onStop}
+                  className="flex items-center gap-2 bg-accent text-accent-foreground hover:bg-accent/90"
+                >
+                  <Square className="h-4 w-4" />
+                  {t('audioSample.stopRecording')}
+                </Button>
+                <div className="flex items-center gap-2">
+                  <div className="h-2.5 w-2.5 rounded-full bg-accent animate-pulse" />
+                  <span className="font-mono font-semibold">{formatAudioDuration(duration)}</span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {t('audioSample.remaining', { time: formatAudioDuration(30 - duration) })}
+                </span>
+              </>
+            )}
+
+            {file && !isRecording && (
+              <>
+                <span className="flex items-center gap-1.5 text-sm font-medium">
+                  <Mic className="h-4 w-4 text-primary" />
+                  {t('audioSample.recordingComplete')}
+                </span>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  onClick={onPlayPause}
+                  aria-label={isPlaying ? t('audioSample.pause') : t('audioSample.play')}
+                >
+                  {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onTranscribe}
+                  disabled={isTranscribing}
+                >
+                  {isTranscribing ? t('audioSample.transcribing') : t('audioSample.transcribe')}
+                </Button>
+                <Button type="button" variant="outline" onClick={onCancel}>
+                  {t('audioSample.recordAgain')}
+                </Button>
+              </>
+            )}
+          </div>
+        </FormControl>
+        <FormMessage />
+      </FormItem>
+    );
+  }
 
   return (
     <FormItem>

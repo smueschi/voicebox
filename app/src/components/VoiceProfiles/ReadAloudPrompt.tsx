@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +33,11 @@ interface ReadAloudPromptProps {
   language: LanguageCode;
   /** Called with the chosen text so it becomes the reference transcript. */
   onUseText: (text: string) => void;
+  /**
+   * Renders the recording control. With a text chosen it sits compact between the
+   * picker and the text, so the button and the text are visible together.
+   */
+  renderRecorder?: (compact: boolean) => ReactNode;
 }
 
 type Check =
@@ -49,7 +54,12 @@ interface Current {
 }
 
 /** Shows a text to read aloud while recording, then checks the recording with Whisper. */
-export function ReadAloudPrompt({ file, language, onUseText }: ReadAloudPromptProps) {
+export function ReadAloudPrompt({
+  file,
+  language,
+  onUseText,
+  renderRecorder,
+}: ReadAloudPromptProps) {
   const { t } = useTranslation();
   const transcribe = useTranscription();
   const [selectedId, setSelectedId] = useState(NONE);
@@ -105,88 +115,93 @@ export function ReadAloudPrompt({ file, language, onUseText }: ReadAloudPromptPr
   const ok = check.state === 'done' && check.errors <= Math.max(1, Math.round(check.words * 0.05));
 
   return (
-    <div className="space-y-3 rounded-lg border p-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="text-sm">
-          <div className="font-medium">{t('readAloud.title')}</div>
-          <div className="text-muted-foreground">{t('readAloud.description')}</div>
-        </div>
-        <Select value={selectedId} onValueChange={setSelectedId}>
-          <SelectTrigger className="w-[190px] shrink-0">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NONE}>{t('readAloud.none')}</SelectItem>
-            <SelectSeparator />
-            <SelectGroup>
-              <SelectLabel>{t('readAloud.generated')}</SelectLabel>
-              {READ_ALOUD_STYLES.map((style) => (
-                <SelectItem key={style} value={`${STYLE_PREFIX}${style}`}>
-                  {t(`readAloud.styles.${style}`)}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-            <SelectSeparator />
-            <SelectGroup>
-              <SelectLabel>{t('readAloud.templates')}</SelectLabel>
-              {READ_ALOUD_TEXTS.map((entry) => (
-                <SelectItem key={entry.id} value={entry.id}>
-                  {t(`readAloud.texts.${entry.id}`)}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {current && (
-        <p className="text-lg leading-relaxed rounded-md bg-muted/50 p-3">{current.text}</p>
-      )}
-
-      {current?.style && (
+    <>
+      <div className="space-y-3 rounded-lg border p-3">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-xs text-muted-foreground space-y-0.5">
-            <div>
-              <span className="font-medium text-foreground">{t('readAloud.howToRead')}</span>{' '}
-              {t(`readAloud.directions.${current.style}`)}
-            </div>
-            <div>{t('readAloud.duration', { seconds: current.estSeconds })}</div>
-            {usesFallbackLanguage && <div>{t('readAloud.languageFallback')}</div>}
+          <div className="text-sm">
+            <div className="font-medium">{t('readAloud.title')}</div>
+            <div className="text-muted-foreground">{t('readAloud.description')}</div>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="shrink-0"
-            onClick={() => setSeed((s) => s + 1)}
-          >
-            <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-            {t('readAloud.newText')}
-          </Button>
+          <Select value={selectedId} onValueChange={setSelectedId}>
+            <SelectTrigger className="w-[190px] shrink-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NONE}>{t('readAloud.none')}</SelectItem>
+              <SelectSeparator />
+              <SelectGroup>
+                <SelectLabel>{t('readAloud.generated')}</SelectLabel>
+                {READ_ALOUD_STYLES.map((style) => (
+                  <SelectItem key={style} value={`${STYLE_PREFIX}${style}`}>
+                    {t(`readAloud.styles.${style}`)}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+              <SelectSeparator />
+              <SelectGroup>
+                <SelectLabel>{t('readAloud.templates')}</SelectLabel>
+                {READ_ALOUD_TEXTS.map((entry) => (
+                  <SelectItem key={entry.id} value={entry.id}>
+                    {t(`readAloud.texts.${entry.id}`)}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
-      )}
 
-      {current && check.state === 'checking' && (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          {t('readAloud.checking')}
-        </p>
-      )}
-      {current && check.state === 'done' && ok && (
-        <p className="flex items-center gap-2 text-sm text-green-600 dark:text-green-500">
-          <CheckCircle2 className="h-4 w-4" />
-          {t('readAloud.ok')}
-        </p>
-      )}
-      {current && check.state === 'done' && !ok && (
-        <p className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-500">
-          <AlertTriangle className="h-4 w-4" />
-          {t('readAloud.mismatch', { count: check.errors })}
-        </p>
-      )}
-      {current && check.state === 'failed' && (
-        <p className="text-sm text-muted-foreground">{t('readAloud.failed')}</p>
-      )}
-    </div>
+        {current && renderRecorder?.(true)}
+
+        {current && (
+          <p className="text-base leading-relaxed rounded-md bg-muted/50 p-3">{current.text}</p>
+        )}
+
+        {current?.style && (
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-xs text-muted-foreground space-y-0.5">
+              <div>
+                <span className="font-medium text-foreground">{t('readAloud.howToRead')}</span>{' '}
+                {t(`readAloud.directions.${current.style}`)}
+              </div>
+              <div>{t('readAloud.duration', { seconds: current.estSeconds })}</div>
+              {usesFallbackLanguage && <div>{t('readAloud.languageFallback')}</div>}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={() => setSeed((s) => s + 1)}
+            >
+              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+              {t('readAloud.newText')}
+            </Button>
+          </div>
+        )}
+
+        {current && check.state === 'checking' && (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {t('readAloud.checking')}
+          </p>
+        )}
+        {current && check.state === 'done' && ok && (
+          <p className="flex items-center gap-2 text-sm text-green-600 dark:text-green-500">
+            <CheckCircle2 className="h-4 w-4" />
+            {t('readAloud.ok')}
+          </p>
+        )}
+        {current && check.state === 'done' && !ok && (
+          <p className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-500">
+            <AlertTriangle className="h-4 w-4" />
+            {t('readAloud.mismatch', { count: check.errors })}
+          </p>
+        )}
+        {current && check.state === 'failed' && (
+          <p className="text-sm text-muted-foreground">{t('readAloud.failed')}</p>
+        )}
+      </div>
+      {!current && renderRecorder?.(false)}
+    </>
   );
 }

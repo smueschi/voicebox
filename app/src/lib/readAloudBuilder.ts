@@ -3,9 +3,9 @@
  * runs 20–25 seconds, contains every important sound of the language, mixes
  * statements with a question and an exclamation (so the clone hears rising
  * and falling intonation), and is spoken in the tone the voice will be used
- * for. Sentences come from a hand-written bank per language and style; no
- * names, numbers or abbreviations, since people read those differently and
- * Whisper checks them poorly.
+ * for. Each text is written by hand as one coherent passage, so it can be
+ * read aloud without checking it first; no names, numbers or abbreviations,
+ * since people read those differently and Whisper checks them poorly.
  */
 
 export type ReadAloudStyle = 'explain' | 'sales' | 'conversation' | 'story';
@@ -71,260 +71,61 @@ const SOUNDS: Record<BuilderLanguage, Record<string, RegExp>> = {
   },
 };
 
-// Sentence banks. A leading `^` marks an opener, `$` a closer; the kind
-// (statement, question, exclamation) follows from the punctuation.
-const BANK: Record<BuilderLanguage, Record<ReadAloudStyle, string[]>> = {
+// Whole texts per language and style. "New text" steps through them in order.
+const TEXTS: Record<BuilderLanguage, Record<ReadAloudStyle, string[]>> = {
   de: {
     explain: [
-      '^Heute schauen wir uns gemeinsam an, wie das Ganze eigentlich funktioniert.',
-      '^Willkommen zurück, schön, dass du wieder dabei bist.',
-      '^In diesem Video erkläre ich dir Schritt für Schritt, worauf es wirklich ankommt.',
-      'Zuerst klären wir die Grundlagen, danach folgt ein praktisches Beispiel aus dem Alltag.',
-      'Viele machen hier den gleichen Fehler, und zwar ganz am Anfang.',
-      'Stell dir vor, du hättest jeden Monat ein bisschen mehr übrig.',
-      'Warum ist das so wichtig?',
-      'Was passiert eigentlich, wenn die Zinsen plötzlich steigen?',
-      'Das klingt kompliziert, ist aber viel einfacher, als es auf den ersten Blick aussieht.',
-      'Entscheidend ist nicht die Höhe, sondern die Regelmässigkeit.',
-      'Schreib dir diesen Punkt am besten gleich auf.',
-      'Genau hier liegt der Unterschied zwischen Theorie und Praxis!',
-      'Und das Schöne daran: Du brauchst dafür keine teure Software!',
-      'Achte besonders auf die Gebühren, denn die fressen langfristig einen grossen Teil der Rendite.',
-      'Ein kurzer Blick in die Übersicht zeigt sofort, wo du stehst.',
-      'Wie viel Zeit musst du dafür ungefähr einplanen?',
-      'Pflanzen wachsen ja auch nicht über Nacht, und beim Sparen ist es genauso.',
-      'Lass dich nicht von kurzfristigen Schwankungen verunsichern.',
-      'Das hat mich am Anfang selbst ziemlich überrascht!',
-      'Wer früh beginnt, profitiert am meisten vom Zinseszins.',
-      'Prüfe deshalb regelmässig, ob deine Ziele noch zu deiner Lebenssituation passen.',
-      'Klingt logisch, oder?',
-      'Gerade am Wochenende findet man oft die nötige Ruhe dafür.',
-      'Neugierig, wie das in der Praxis aussieht?',
-      'Jeder Schritt zählt, auch wenn er am Anfang klein wirkt.',
-      '$Wenn dir das geholfen hat, freue ich mich über deine Rückmeldung in den Kommentaren.',
-      '$Im nächsten Teil gehen wir noch einen Schritt weiter.',
-      '$Probier es einfach einmal aus, du wirst sehen, wie gut es funktioniert!',
+      'Heute schauen wir uns an, wie ein Haushaltsbudget eigentlich funktioniert. Zuerst schreibst du auf, was jeden Monat hereinkommt. Danach ziehst du die festen Kosten ab, also Miete, Versicherung und Strom. Und was bleibt übrig? Genau dieser Betrag zeigt dir, wie viel Spielraum du tatsächlich hast. Ich empfehle dir, es möglichst bald auszuprobieren!',
+      'Heute erkläre ich dir, warum regelmässiges Sparen so viel bewirkt. Stell dir vor, du legst jeden Monat einen kleinen Betrag zur Seite. Am Anfang merkst du kaum etwas, und das ist völlig normal. Mit der Zeit wachsen aber auch die Zinsen auf deinen Zinsen. Es ist wie bei einer Pflanze: Sie wächst langsam, Schritt für Schritt. Und wann lohnt sich das? Früher, als du denkst!',
+      'Heute geht es um sichere Passwörter, ein Thema, das viele unterschätzen. Ein gutes Passwort ist lang und für jedes Konto anders. Klingt nach Aufwand, oder? Genau dafür gibt es Passwortmanager, die merken sich alles für dich. Du musst dann nur ein starkes Passwort im Kopf behalten. Schütze vor allem dein Mailkonto, denn darüber lässt sich fast alles zurücksetzen!',
+      'Heute zeige ich dir, wie du ein einfaches Brot selbst backst. Du brauchst dafür nur Mehl, Wasser, Salz und etwas Hefe. Zuerst knetest du den Teig, bis er schön glatt ist. Danach stellst du ihn zugedeckt beiseite und lässt ihn ruhen. Woran erkennst du, dass er bereit ist? Er hat sich ungefähr verdoppelt. Ein wenig Dampf im Ofen macht die Kruste jedes Mal herrlich knusprig!',
     ],
     sales: [
-      '^Kennst du das Gefühl, wenn einfach alles zusammenpasst?',
-      '^Stopp, bevor du weiterscrollst, hör kurz zu!',
-      '^Endlich gibt es eine Lösung, die wirklich hält, was sie verspricht.',
-      'Schluss mit komplizierten Formularen und endlosen Wartezeiten!',
-      'Mit nur wenigen Klicks ist alles erledigt.',
-      'Spare Zeit, Nerven und jede Menge Geld.',
-      'Warum noch länger warten?',
-      'Überzeuge dich selbst und teste es völlig unverbindlich.',
-      'Unsere Kundinnen und Kunden sind begeistert, und das jeden Tag aufs Neue.',
-      'Das Beste daran: Es funktioniert auf jedem Gerät, ob zu Hause oder unterwegs!',
-      'Frische Ideen, ehrliche Preise und ein Service, der wirklich zuhört.',
-      'Stell dir vor, wie viel leichter dein Alltag plötzlich wird.',
-      'Was wäre, wenn du schon morgen damit anfangen könntest?',
-      'Qualität aus der Schweiz, entwickelt mit Leidenschaft und Präzision.',
-      'Zögere nicht, das Angebot gilt nur für kurze Zeit!',
-      'Jetzt zugreifen und von exklusiven Vorteilen profitieren!',
-      'Kein Risiko, keine versteckten Kosten, keine bösen Überraschungen.',
-      'Pünktlich, zuverlässig und überraschend günstig.',
-      'Wer einmal gewechselt hat, will nie wieder zurück.',
-      'Klingt zu gut, um wahr zu sein?',
-      'Hunderte zufriedene Nutzer können sich nicht irren!',
-      'Sichere dir deinen Platz, solange der Vorrat reicht!',
-      'Pflegeleicht, durchdacht und schnell eingerichtet.',
-      '$Worauf wartest du noch? Klick jetzt auf den Link und leg gleich los!',
-      '$Probier es aus, du wirst es nicht bereuen!',
-      '$Mehr erfährst du direkt auf unserer Webseite.',
+      'Kennst du das, wenn du ständig Termine hin und her schieben musst? Damit ist jetzt Schluss! Unsere App zeigt dir auf einen Blick, wann alle Zeit haben. Ein Klick genügt, und die Einladung ist verschickt. Keine langen Mailketten mehr und kein Kopfzerbrechen im Kalender. Probier es heute aus, die ersten Wochen sind völlig kostenlos.',
+      'Stell dir vor, dein Morgen beginnt mit dem besten Kaffee deines Lebens. Unsere Bohnen werden täglich neu geröstet und schonend verpackt. Sobald er in deiner Tasse dampft, schmeckst du den Unterschied! Warum also noch länger gewöhnlichen Kaffee trinken? Bestell jetzt dein Probierpaket und lass dich überraschen. Wir liefern es direkt zu dir nach Hause.',
+      'Hast du genug von vollen Fitnessstudios und langen Wartezeiten? Mit unserem Trainingsplan für zu Hause bist du völlig frei. Jede Übung wird dir Schritt für Schritt gezeigt, ganz ohne teure Geräte. Schon nach wenigen Wochen spürst du, wie viel kräftiger du dich fühlst, und du bekommst den Kopf frei! Melde dich jetzt an und starte noch heute.',
+      'Endlich ein Velo, das in jede Wohnung passt! Unser Faltrad lässt sich in wenigen Sekunden zusammenklappen und unter dem Tisch verstauen. Es ist leicht, stabil und fährt sogar auf Kopfsteinpflaster ruhig. Wozu also noch mühsam einen Parkplatz suchen? Komm vorbei und mach eine Probefahrt, das ist völlig unverbindlich. Wir freuen uns auf dich!',
     ],
     conversation: [
-      '^Hey, schön, dass du da bist!',
-      '^Na, wie war dein Tag bisher?',
-      '^Ach, gut, dass du fragst, darüber wollte ich sowieso mit dir reden.',
-      'Ehrlich gesagt habe ich das am Anfang auch nicht ganz verstanden.',
-      'Moment, lass mich kurz überlegen.',
-      'Weisst du, was mir gestern passiert ist?',
-      'Ich sass im Zug, und plötzlich fiel mir ein, dass ich meinen Schlüssel vergessen hatte!',
-      'Das kenne ich, das ist mir auch schon öfter passiert.',
-      'Hast du Lust, am Wochenende zusammen etwas zu unternehmen?',
-      'Vielleicht gehen wir in die Berge, falls das Wetter mitspielt.',
-      'Klar, kein Problem, ich schicke dir die Details später.',
-      'Echt jetzt? Das hätte ich nie gedacht!',
-      'Hmm, ich glaube, da hast du recht.',
-      'Sag mal, trinkst du lieber Kaffee oder Tee?',
-      'Zum Glück hat am Ende doch noch alles geklappt.',
-      'Das ist eine ziemlich gute Frage, ehrlich.',
-      'Ich muss zugeben, das hat mich echt gefreut!',
-      'Kein Stress, wir finden bestimmt eine Lösung.',
-      'Übrigens, hast du schon von der neuen Bäckerei an der Ecke gehört?',
-      'Die frischen Brötchen dort sind wirklich fantastisch!',
-      'Manchmal ist weniger eben doch mehr.',
-      'Lass uns das einfach Schritt für Schritt angehen.',
-      'Pfeif drauf, das schaffen wir schon!',
-      'Ja, genau so habe ich mir das vorgestellt.',
-      '$Also, wir hören uns, mach es gut!',
-      '$Melde dich einfach, wenn du noch Fragen hast.',
-      '$Bis später, und pass auf dich auf!',
+      'Hey, schön, dass du anrufst! Ich wollte mich sowieso bei dir melden. Wie war eigentlich dein Wochenende? Bei uns war es ruhig, wir sind nur kurz am See spazieren gegangen, danach gab es Apfelkuchen. Das Wetter war erstaunlich warm für diese späte Jahreszeit. Sag mal, hast du am Freitag schon etwas vor? Ich würde mich freuen, wenn wir zusammen essen gehen.',
+      'Du, ich brauche kurz deinen Rat. Mein Laptop ist heute Morgen einfach nicht mehr angegangen. Hast du so etwas schon einmal erlebt? Ich habe ihn ausgesteckt und wieder eingesteckt, aber nichts. Zum Glück habe ich gestern spät noch alles gesichert! Trotzdem bereitet mir das Kopfzerbrechen, denn ein neuer wäre ziemlich teuer. Kennst du jemanden, der so etwas lösen kann?',
+      'Weisst du, was mir heute passiert ist? Ich stehe an der Kasse und merke plötzlich, dass mein Portemonnaie zu Hause liegt. Die Frau hinter mir hat einfach gelacht und meine Äpfel und das Brot bezahlt. Ja, wirklich! Morgen bringe ich ihr das Geld zurück, sie wohnt gleich um die Ecke. Solche Begegnungen machen den ganzen Tag schöner, findest du nicht?',
+      'Sag mal, hast du Lust, am Sonntag wandern zu gehen? Ich habe eine schöne Route gefunden, nicht zu lang und mit toller Aussicht. Oben auf dem Gipfel gibt es sogar heisse Schokolade. Klingt doch verlockend, oder? Wir müssten früh los, sonst ist es zu spät für einen Parkplatz. Nimm eine warme Jacke mit, oben ist es kälter, und sag mir bis morgen Bescheid, ich freue mich!',
     ],
     story: [
-      '^Es war ein kühler Morgen im Spätherbst, als alles begann.',
-      '^Lange bevor die Stadt erwachte, lag Nebel über dem stillen See.',
-      '^Niemand im Dorf ahnte, was in jener Nacht geschehen würde.',
-      'Die alte Brücke knarrte leise unter ihren Schritten.',
-      'Irgendwo in der Ferne bellte ein Hund, dann wurde es wieder still.',
-      'Sie zog den Mantel enger um die Schultern und ging weiter.',
-      'Warum hatte er ihr nie davon erzählt?',
-      'Zwischen den Bäumen schimmerte ein schwaches, flackerndes Licht.',
-      'Ihr Herz klopfte schneller, doch sie blieb ruhig stehen.',
-      'Der Duft von frischem Brot wehte aus der kleinen Bäckerei herüber.',
-      'Was, wenn sie sich die ganze Zeit geirrt hatte?',
-      'Plötzlich hörte sie hinter sich ein Geräusch!',
-      'Langsam drehte sie sich um und hielt den Atem an.',
-      'Auf dem Tisch lag ein Brief, sorgfältig gefaltet und versiegelt.',
-      'Draussen peitschte der Regen gegen die Fensterscheiben.',
-      'Jahre später würde sie sich noch genau an diesen Augenblick erinnern.',
-      'Wie seltsam das Leben manchmal spielt!',
-      'Die Glocken der Kirche läuteten zur Mittagszeit.',
-      'Er lächelte, als hätte er die Antwort längst gekannt.',
-      'Über den Gipfeln zogen dunkle Wolken auf.',
-      'Was für eine Überraschung!',
-      'Mit zitternden Händen öffnete sie die schwere Holztür.',
-      'Im Garten blühten die Apfelbäume, und die Luft roch nach Pflaumen.',
-      'Jeden Frühling sangen die Kinder am alten Brunnen.',
-      'Ein junger Fremder stand stumm vor dem Eingang.',
-      '$Und so begann eine Geschichte, die alles verändern sollte.',
-      '$Am nächsten Morgen war von alldem keine Spur mehr zu sehen.',
-      '$Doch das ist eine andere Geschichte.',
+      'Es war ein kalter Morgen im Herbst. Nebel lag über dem schlafenden Dorf, und die Strassen waren still. Plötzlich hörte ich ein leises Klopfen an der Tür. Wer konnte das so früh sein? Draussen stand ein kleiner Junge mit einem Korb voller Äpfel. Er lächelte und sagte nur: Die sind für euch!',
+      'Als ich ein Kind war, verbrachte ich jeden Sommer bei meiner Grossmutter. Hinter ihrem Haus wuchsen Kirschen und Pflaumen, und die Äste hingen tief über den Zaun. Abends sassen wir auf der Bank und schauten in den Himmel. Weisst du noch, wie viele Sterne man dort sah? Ich vermisse diese Zeit heute noch. Es war einfach wunderschön!',
+      'Der Zug stoppte mitten im Wald, und niemand wusste, warum. Draussen fielen schöne, dicke Flocken. Eine ältere Dame packte ihre Thermoskanne aus, und bald dampfte überall heisser Tee. Junge und alte Menschen lachten zusammen wie Freunde. Wer hätte das gedacht? Als wir weiterfuhren, waren wir richtig traurig!',
+      'Hoch oben in den Bergen lebte ein alter Hirte mit seinem Hund. Jeden Abend zählte er seine Schafe. Eines Tages fehlte plötzlich ein junges Lamm. Wo konnte es nur sein? Der Hund lief hinaus und kam erst spät in der Nacht zurück. Neben ihm stapfte das kleine Lamm, müde, aber gesund. Was für eine Freude!',
     ],
   },
   en: {
     explain: [
-      "^Today we're going to take a closer look at how this actually works.",
-      "^Welcome back, it's great to have you here again.",
-      "^In this video, I'll walk you through everything step by step.",
-      "First, we'll cover the basics, and then I'll show you a real example.",
-      'Most people make the same mistake right at the beginning.',
-      'Imagine having a little more money left over every single month.',
-      'Why does this matter so much?',
-      'What happens when interest rates suddenly change?',
-      "It sounds complicated, but it's much easier than it looks.",
-      'What really counts is consistency, not the amount.',
-      "Write this point down, because we'll need it later.",
-      'This is exactly where theory and practice go their separate ways!',
-      "And the best part: you don't need any expensive tools!",
-      'Watch out for hidden fees, they quietly eat into your returns.',
-      'A quick glance at the overview shows you where you stand.',
-      'How much time should you set aside for this?',
-      "Plants don't grow overnight, and saving works the same way.",
-      "Don't let short-term ups and downs throw you off.",
-      'Honestly, that surprised me too when I first found out!',
-      'Whoever starts early benefits the most from compound growth.',
-      'Check regularly whether your goals still fit your life.',
-      "Makes sense, doesn't it?",
-      'Think of it like a garden: a little care each week goes a long way.',
-      'Just remember, the journey matters more than the destination.',
-      'Enjoy the process and adjust your plan when things change.',
-      '$If this helped you, let me know in the comments below.',
-      "$In the next part, we'll go one step further.",
-      "$Just give it a try, you'll be surprised how well it works!",
+      "Today we'll look at how a simple monthly budget really works. Start by writing down everything that comes in each month. Then subtract the fixed costs, such as rent, insurance and your phone. So what's left over? That amount shows you how much room you have to save and avoid surprises. Why not try it this evening? You'll see how easy it is!",
+      "In this video, I'll explain why saving a little every month makes such a big difference. At first, it hardly shows. But over time, the interest starts to earn interest of its own. It is a bit like a young tree that grows slowly but steadily. So when does it really pay off? Sooner than most people think, and you'll enjoy watching it grow!",
+      "Today I'll show you why strong passwords matter, though most of us just ignore them. A good password is long and different for every account. Sounds like a chore, doesn't it? That's why password managers exist. They remember everything and help you avoid the hassle. Then you only need one strong phrase. Protect your email first, because it can reset everything else!",
+      "In this video, I'll show you how to bake a simple loaf of bread at home. You only need flour, water, salt and a little yeast. Start by kneading the dough until it feels smooth. Then cover it and let it rest. Stay patient for a while. How do you know when it's ready? Check whether it has roughly doubled in size. The smell from the oven is pure joy!",
     ],
     sales: [
-      '^You know that feeling when everything just clicks?',
-      '^Stop scrolling for a second and listen to this!',
-      "^Finally, there's a solution that actually delivers on its promise.",
-      'Say goodbye to confusing forms and endless waiting!',
-      "With just a few clicks, you're all set.",
-      'Save time, save energy, and save a lot of money.',
-      'Why wait any longer?',
-      'See for yourself and try it completely free.',
-      'Our customers love it, and they tell us every single day.',
-      'The best thing is, it works on every device, at home or on the go!',
-      'Fresh ideas, honest prices, and a team that truly listens.',
-      'Imagine how much lighter your daily routine could feel.',
-      'What if you could start as early as tomorrow?',
-      'Crafted with passion, precision, and attention to detail.',
-      "Don't hesitate, this offer is only available for a short time!",
-      'Join now and enjoy exclusive benefits!',
-      'No risk, no hidden costs, no unpleasant surprises.',
-      'Fast, reliable, and surprisingly affordable.',
-      "Once you switch, you'll never want to go back.",
-      'Sounds too good to be true?',
-      "Thousands of happy users can't be wrong!",
-      "Grab your spot while it's still available!",
-      'Your choice, your rules, your way.',
-      '$What are you waiting for? Click the link and get started today!',
-      "$Try it out, you won't regret it!",
-      '$Find out more on our website.',
+      "Tired of chasing everyone just to find a time to meet? Those days are over! Our scheduling app shows you at a glance when your whole team is free. Book it with one click, and the invitation is on its way. Your inbox stays clear, and everyone knows the plan. Join today and start your free trial. You'll wonder how you ever worked without it.",
+      "Imagine starting every morning with the best coffee of your life. Our beans are roasted by hand in small batches and shipped the same week. You'll taste the difference from the very first sip! Why settle for ordinary coffee any longer? Order your tasting box today and enjoy a real treat. Delivery is free, and it arrives right at your door.",
+      "Sick of crowded gyms and long waiting lines? With our home training plan, you choose the pace. Every exercise is shown step by step, no expensive equipment needed. Within a few weeks, you'll feel stronger, sleep better and have more energy! Join today and start this week. Your body will thank you, and before long, so will your back and shoulders.",
+      "Finally, a bike that fits in any apartment! Our folding bike packs down in seconds and slides right under your desk. It is light, tough and rides smoothly, even on rough cobblestones. Why keep searching for a parking spot every evening? Avoid the daily hunt. Just stop by our shop for a free test ride, no strings attached. We'd love to see you there!",
     ],
     conversation: [
-      '^Hey, good to see you!',
-      "^So, how's your day been so far?",
-      "^Oh, I'm glad you asked, I was just thinking about that.",
-      "To be honest, I didn't really get it at first either.",
-      'Wait, let me think about that for a second.',
-      'Do you know what happened to me yesterday?',
-      "I was on the train when I suddenly realized I'd forgotten my keys!",
-      "Yeah, I know that feeling, it's happened to me more than once.",
-      'Do you feel like doing something together this weekend?',
-      'Maybe we could go hiking in the mountains if the weather holds up.',
-      "Sure, no problem, I'll send you the details later.",
-      'Seriously? I would never have guessed that!',
-      'Hmm, I think you might be right about that.',
-      'By the way, do you prefer coffee or tea?',
-      'Luckily, everything worked out in the end.',
-      "That's actually a pretty good question.",
-      'I have to admit, that really made my day!',
-      "No stress, we'll figure something out.",
-      'Have you heard about the new bakery around the corner?',
-      'Their fresh bread is absolutely amazing!',
-      'Sometimes less really is more.',
-      "Let's just take it one step at a time.",
-      'Oh boy, that was a journey!',
-      "Let's grab a quick lunch and catch up properly.",
-      'Which one did you choose in the end?',
-      '$Alright, talk to you soon, take care!',
-      '$Just let me know if you have any other questions.',
-      '$See you later, and enjoy the rest of your day!',
+      "Hey, it's so good to hear from you! I was just about to call. How was your weekend? Ours was pretty quiet, we only went for a short walk by the lake and stopped for a coffee. The weather was surprisingly warm for this time of year. Did you enjoy the concert? Say, is Friday evening free for you? We could grab dinner and catch up, my treat.",
+      "Hey, can I ask your advice on something? My laptop just wouldn't turn on this morning. Has that ever happened to you? I unplugged it and plugged it back in, but nothing happened, not even a flash. Luckily, I saved all my files yesterday! It is still annoying, though, because a new one would really cost too much. Do you know anyone who could check it?",
+      "You won't believe what happened today. I was at the checkout when I realized my wallet was still at home. The woman behind me just laughed and paid for my food, saying it was nothing. She had the kindest voice. I was so surprised! Tomorrow I'll drop the money off, she lives right around the corner. Moments like that make the whole day better, don't you think?",
+      "Do you feel like going on a hike this Sunday? I found a lovely trail, not too long and with an amazing view. At the top, there's even a little hut that serves hot chocolate. Sounds tempting, doesn't it? We should just leave early to find a parking spot. Anyone else is welcome to join. Let me know by tomorrow, I'm really looking forward to it!",
     ],
     story: [
-      '^It was a cold morning in late autumn when it all began.',
-      '^Long before the city woke up, a thick fog lay over the quiet lake.',
-      '^Nobody in the village knew what would happen that night.',
-      'The old wooden bridge creaked softly beneath her feet.',
-      'Somewhere in the distance a dog barked, and then everything was still again.',
-      'She pulled her coat tighter around her shoulders and kept walking.',
-      'Why had he never told her about it?',
-      'Between the trees, a faint and flickering light was shining.',
-      'Her heart was beating faster, but she stood there calmly.',
-      'The smell of fresh bread drifted over from the little bakery.',
-      'What if she had been wrong the whole time?',
-      'Suddenly, she heard a noise behind her!',
-      'Slowly, she turned around and held her breath.',
-      'On the table lay a letter, carefully folded and sealed.',
-      'Outside, the rain was lashing against the windows.',
-      'Years later, she would still remember this very moment.',
-      'How strange life can be sometimes!',
-      'The church bells rang out at noon.',
-      'He smiled, as if he had known the answer all along.',
-      'Dark clouds were gathering over the mountain peaks.',
-      'What a surprise that was!',
-      'With trembling hands, she pushed open the heavy door.',
-      'The boy enjoyed the noisy joy of the village fair.',
-      "Yesterday's adventure was just the beginning of a much stranger journey.",
-      'Each child watched the jars of jam sparkle in the window.',
-      'Young as she was, she knew the forest by heart.',
-      'Was this the room she had seen in her dreams?',
-      '$And that was how a story began that would change everything.',
-      '$By the next morning, there was no trace of any of it.',
-      '$But that is another story.',
+      'It was a chilly autumn morning. Fog hung over the village, and the streets were silent. Suddenly, I heard a shy knock at the door. Who could it be this early? Outside stood a small boy with a basket full of juicy apples. He smiled and said: This is for you!',
+      "When I was a child, I spent every summer at my grandmother's house. Cherry trees grew behind the barn, and the air smelled as sweet as fresh hay. In the evening we sat on the porch, looking up at the sky. Do you remember how many stars you could see out there? I still miss those days. It was pure joy!",
+      'The train stopped in the middle of the forest, and nobody knew why. Outside, snow fell as softly as feathers. An old lady opened her thermos and shared hot chocolate with everyone. Soon, young and old were laughing like friends. Who would have thought a delay could bring such joy? When we finally moved on, we were almost sad!',
+      "High in the mountains lived an old shepherd with his loyal dog. Every evening he counted his sheep, each one by name. One day, a lamb was missing. Where is the little one? The dog stormed into the woods and didn't come back until late at night. Beside him walked the young lamb, tired but safe. What a joyful reunion!",
     ],
   },
 };
-
-interface Sentence {
-  text: string;
-  role: 'opener' | 'middle' | 'closer';
-  question: boolean;
-  exclamation: boolean;
-  seconds: number;
-  sounds: Set<string>;
-}
 
 export interface BuiltText {
   text: string;
@@ -336,89 +137,32 @@ export interface BuiltText {
   estSeconds: number;
 }
 
-/** A text of 20–25 seconds for `language` and `style`. The same seed gives the same text. */
+/** Number of texts for `language` and `style`. */
+export function countReadAloudTexts(language: BuilderLanguage, style: ReadAloudStyle): number {
+  return TEXTS[language][style].length;
+}
+
+/** A text of about 20–25 seconds for `language` and `style`; `seed` picks which one. */
 export function buildReadAloudText(
   language: BuilderLanguage,
   style: ReadAloudStyle,
   seed: number,
 ): BuiltText {
-  const sentences = parseBank(language, style);
-  const random = mulberry32(seed * 7919 + hash(`${language}:${style}`));
-  const pick = <T>(items: T[]): T => items[Math.floor(random() * items.length)];
-
-  const opener = pick(sentences.filter((s) => s.role === 'opener'));
-  const closer = pick(sentences.filter((s) => s.role === 'closer'));
-  const chosen = [opener, closer];
-  const covered = new Set<string>();
-  for (const s of chosen) for (const sound of s.sounds) covered.add(sound);
-  const total = () => chosen.reduce((sum, s) => sum + s.seconds, 0);
-  const has = (key: 'question' | 'exclamation') => chosen.some((s) => s[key]);
-
-  const middles = sentences.filter((s) => s.role === 'middle');
-  const fits = (s: Sentence) => !chosen.includes(s) && total() + s.seconds <= TARGET_MAX_SECONDS;
-  // New sounds count most; the random term keeps texts varied between seeds.
-  const value = (s: Sentence) =>
-    [...s.sounds].filter((sound) => !covered.has(sound)).length + random() * 1.2;
-  const take = (s: Sentence) => {
-    chosen.splice(chosen.length - 1, 0, s);
-    for (const sound of s.sounds) covered.add(sound);
-  };
-  const best = (pool: Sentence[]) =>
-    pool.reduce<{ s: Sentence; v: number } | null>((top, s) => {
-      const v = value(s);
-      return top === null || v > top.v ? { s, v } : top;
-    }, null)?.s;
-
-  for (const key of ['question', 'exclamation'] as const) {
-    if (has(key)) continue;
-    const found = best(middles.filter((s) => s[key] && fits(s)));
-    if (found) take(found);
-  }
-  while (total() < TARGET_MIN_SECONDS) {
-    const found = best(middles.filter(fits));
-    if (!found) break;
-    take(found);
-  }
-  // Use the room left up to the maximum for sounds that are still missing.
-  for (;;) {
-    const found = best(
-      middles.filter((s) => fits(s) && [...s.sounds].some((x) => !covered.has(x))),
-    );
-    if (!found) break;
-    take(found);
-  }
-
-  const middle = shuffle(chosen.slice(1, -1), random);
-  const ordered = [opener, ...middle, closer];
+  const texts = TEXTS[language][style];
+  const text = texts[((seed % texts.length) + texts.length) % texts.length];
+  const lower = text.toLowerCase();
   const all = Object.keys(SOUNDS[language]);
+  const missing = all.filter((sound) => !SOUNDS[language][sound].test(lower));
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean).length;
+  const seconds =
+    countSyllables(lower, language) / SYLLABLE_RATE[style] + sentences * SENTENCE_PAUSE_SECONDS;
   return {
-    text: ordered.map((s) => s.text).join(' '),
+    text,
     language,
-    coverage: covered.size / all.length,
-    missing: all.filter((sound) => !covered.has(sound)),
-    estSeconds: Math.round(total()),
+    coverage: (all.length - missing.length) / all.length,
+    missing,
+    estSeconds: Math.round(seconds),
   };
-}
-
-function parseBank(language: BuilderLanguage, style: ReadAloudStyle): Sentence[] {
-  return BANK[language][style].map((raw) => {
-    const role = raw.startsWith('^') ? 'opener' : raw.startsWith('$') ? 'closer' : 'middle';
-    const text = role === 'middle' ? raw : raw.slice(1);
-    const lower = text.toLowerCase();
-    const sounds = new Set(
-      Object.entries(SOUNDS[language])
-        .filter(([, pattern]) => pattern.test(lower))
-        .map(([sound]) => sound),
-    );
-    return {
-      text,
-      role,
-      question: text.includes('?'),
-      exclamation: text.includes('!'),
-      seconds: countSyllables(lower, language) / SYLLABLE_RATE[style] + SENTENCE_PAUSE_SECONDS,
-      sounds,
-    };
-  });
 }
 
 function countSyllables(text: string, language: BuilderLanguage): number {
@@ -431,33 +175,4 @@ function countSyllables(text: string, language: BuilderLanguage): number {
     count += Math.max(1, syllables);
   }
   return count;
-}
-
-function shuffle<T>(items: T[], random: () => number): T[] {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
-function hash(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }

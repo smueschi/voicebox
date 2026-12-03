@@ -43,6 +43,7 @@ def run_migrations(engine) -> None:
     _migrate_generation_versions(engine, inspector, tables)
     _migrate_capture_settings(engine, inspector, tables)
     _migrate_mcp_bindings(engine, inspector, tables)
+    _migrate_autoplay_default_off(engine, inspector, tables)
     _normalize_storage_paths(engine, tables)
     _migrate_add_indexes(engine, tables)
 
@@ -265,6 +266,30 @@ def _migrate_capture_settings(engine, inspector, tables: set[str]) -> None:
             "custom_llm_api_key VARCHAR",
             "custom_llm_api_key",
         )
+
+
+def _migrate_autoplay_default_off(engine, inspector, tables: set[str]) -> None:
+    """Turn autoplay-on-generate off once for existing databases.
+
+    The default changed from on to off. Rows created before that still hold
+    the old default, so switch them off here. The marker column keeps
+    this from overriding the user's choice on later starts.
+    """
+    if "generation_settings" not in tables:
+        return
+    columns = _get_columns(inspector, "generation_settings")
+    if "autoplay_default_off_applied" in columns:
+        return
+    _add_column(
+        engine,
+        "generation_settings",
+        "autoplay_default_off_applied BOOLEAN NOT NULL DEFAULT 1",
+        "autoplay_default_off_applied",
+    )
+    with engine.connect() as conn:
+        conn.execute(text("UPDATE generation_settings SET autoplay_on_generate = 0"))
+        conn.commit()
+    logger.info("Turned autoplay_on_generate off (new default)")
 
 
 def _migrate_mcp_bindings(engine, inspector, tables: set[str]) -> None:

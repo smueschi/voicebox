@@ -132,6 +132,7 @@ export function HistoryTable() {
   });
   const addPendingGeneration = useGenerationStore((state) => state.addPendingGeneration);
   const setAudioWithAutoPlay = usePlayerStore((state) => state.setAudioWithAutoPlay);
+  const setAudio = usePlayerStore((state) => state.setAudio);
   const restartCurrentAudio = usePlayerStore((state) => state.restartCurrentAudio);
   const currentAudioId = usePlayerStore((state) => state.audioId);
   const isPlaying = usePlayerStore((state) => state.isPlaying);
@@ -361,8 +362,9 @@ export function HistoryTable() {
       if (currentAudioId === effectsTargetId) {
         const gen = allHistory.find((g) => g.id === effectsTargetId);
         if (gen) {
+          // Load the new version without starting it.
           const versionUrl = apiClient.getVersionAudioUrl(newVersion.id);
-          setAudioWithAutoPlay(
+          setAudio(
             versionUrl,
             effectsTargetId,
             gen.profile_id,

@@ -238,7 +238,9 @@ class GenerationSettings(Base):
     max_chunk_chars = Column(Integer, nullable=False, default=800)
     crossfade_ms = Column(Integer, nullable=False, default=50)
     normalize_audio = Column(Boolean, nullable=False, default=True)
-    autoplay_on_generate = Column(Boolean, nullable=False, default=True)
+    autoplay_on_generate = Column(Boolean, nullable=False, default=False)
+    # Marker for the one-time "autoplay off" migration (see migrations.py).
+    autoplay_default_off_applied = Column(Boolean, nullable=False, default=True)
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
 

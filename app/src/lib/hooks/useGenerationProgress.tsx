@@ -33,8 +33,9 @@ export function useGenerationProgress() {
   const removePendingStoryAdd = useGenerationStore((s) => s.removePendingStoryAdd);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const setAudioWithAutoPlay = usePlayerStore((s) => s.setAudioWithAutoPlay);
+  const setAudio = usePlayerStore((s) => s.setAudio);
   const { settings: genSettings } = useGenerationSettings();
-  const autoplayOnGenerate = genSettings?.autoplay_on_generate ?? true;
+  const autoplayOnGenerate = genSettings?.autoplay_on_generate ?? false;
 
   // Keep refs to avoid stale closures in EventSource handlers
   const isPlayingRef = useRef(isPlaying);
@@ -121,9 +122,15 @@ export function useGenerationProgress() {
             // Skip agent-initiated sources — the floating pill window
             // plays those itself.
             const isAgentSpeak = data.source ? AGENT_SOURCES.has(data.source) : false;
-            if (autoplayRef.current && !isPlayingRef.current && !isAgentSpeak) {
+            // With autoplay off, load the new track into the player
+            // without playing it; one click starts it.
+            if (!isPlayingRef.current && !isAgentSpeak) {
               const genAudioUrl = apiClient.getAudioUrl(id);
-              setAudioWithAutoPlay(genAudioUrl, id, '', '');
+              if (autoplayRef.current) {
+                setAudioWithAutoPlay(genAudioUrl, id, '', '');
+              } else {
+                setAudio(genAudioUrl, id, '', '');
+              }
             }
           } else if (data.status === 'failed' || data.status === 'not_found') {
             source.close();
@@ -193,5 +200,6 @@ export function useGenerationProgress() {
     queryClient,
     toast,
     setAudioWithAutoPlay,
+    setAudio,
   ]);
 }

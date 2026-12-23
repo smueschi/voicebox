@@ -7,6 +7,7 @@ import pytest
 
 from backend import backends
 from backend.backends import qwen_cpp_backend as qc
+from backend.services.readiness import config_is_downloaded
 from backend.utils import download_state
 
 
@@ -45,3 +46,14 @@ def test_cached_variant_loads_offline(config, tmp_path):
 def test_other_variant_does_not_count(config, tmp_path):
     _add_files(tmp_path, ["qwen-talker-1.7b-base-Q8_0.gguf"])
     assert _in_progress_while_loading(config) is True
+
+
+def test_readiness_finds_the_chosen_variant(config, tmp_path):
+    assert config_is_downloaded(config) is False
+    _add_files(tmp_path, config.required_files)
+    assert config_is_downloaded(config) is True
+
+
+def test_readiness_ignores_other_variants(config, tmp_path):
+    _add_files(tmp_path, ["qwen-talker-1.7b-base-Q8_0.gguf"])
+    assert config_is_downloaded(config) is False

@@ -38,8 +38,13 @@ def config_is_downloaded(cfg) -> bool:
     """Same rule as /models/status: main repo plus any auxiliary repos."""
     from ..backends.base import ANY_WEIGHT_EXTENSIONS, is_model_cached
 
-    return all(
-        is_model_cached(repo, weight_extensions=ANY_WEIGHT_EXTENSIONS) for repo in (cfg.hf_repo_id, *cfg.aux_hf_repo_ids)
+    if cfg.required_files:
+        # Multi-variant repo (GGUF): only this variant's files count.
+        main_cached = is_model_cached(cfg.hf_repo_id, required_files=list(cfg.required_files))
+    else:
+        main_cached = is_model_cached(cfg.hf_repo_id, weight_extensions=ANY_WEIGHT_EXTENSIONS)
+    return main_cached and all(
+        is_model_cached(repo, weight_extensions=ANY_WEIGHT_EXTENSIONS) for repo in cfg.aux_hf_repo_ids
     )
 
 

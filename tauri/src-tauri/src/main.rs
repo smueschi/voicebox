@@ -1706,14 +1706,32 @@ async fn debug_clipboard_roundtrip(
 /// On Linux, closing the main window must exit the process: the hidden dictate
 /// pill webview is still a window, so Tauri would otherwise keep running with
 /// no UI, the backend already stopped, and `speak_monitor` retrying
-/// `/events/speak` every 30 s (#1040). On macOS and Windows the window just
-/// closes, as before, so "Keep server running" plus the global hotkey keep
-/// dictation available without the main window.
+/// `/events/speak` every 30 s (#1040). Windows exits too, unless "Keep server
+/// running" is on: then, as on macOS, only the window goes away and the global
+/// hotkey keeps dictation available.
+///
+/// Uses `destroy()`, because `close()` raises another `CloseRequested`. By the
+/// time that event arrives the `closing` flag is already reset, so the close
+/// flow would start over and the window would never go away.
 fn finish_main_window_close(window: &tauri::Window) {
-    if cfg!(target_os = "linux") {
-        window.app_handle().exit(0);
+    let app = window.app_handle();
+    let keep_running = *app
+        .state::<ServerState>()
+        .keep_running_on_close
+        .lock()
+        .unwrap();
+    if exits_on_main_window_close(std::env::consts::OS, keep_running) {
+        app.exit(0);
     } else {
-        window.close().ok();
+        window.destroy().ok();
+    }
+}
+
+fn exits_on_main_window_close(os: &str, keep_running: bool) -> bool {
+    match os {
+        "linux" => true,
+        "windows" => !keep_running,
+        _ => false,
     }
 }
 
@@ -2075,6 +2093,14 @@ mod tests {
         );
         assert_eq!(microphone_settings_uri("linux"), None);
         assert_eq!(microphone_settings_uri(""), None);
+    }
+
+    #[test]
+    fn closing_the_main_window_exits_unless_the_server_is_kept() {
+        assert!(exits_on_main_window_close("windows", false));
+        assert!(!exits_on_main_window_close("windows", true));
+        assert!(exits_on_main_window_close("linux", true));
+        assert!(!exits_on_main_window_close("macos", false));
     }
 
     #[test]

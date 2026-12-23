@@ -355,9 +355,11 @@ build-local: build-server build-server-cuda build-tauri
 build-tauri:
     cd {{ tauri_dir }} && bun run tauri build
 
+# No installer here: NSIS cannot pack the 3.4 GB server folder.
+# Copy voicebox.exe, voicebox-mcp.exe and server/ from target/release.
 [windows]
 build-tauri:
-    Set-Location "{{ tauri_dir }}"; bun run tauri build --config src-tauri/tauri.onedir.conf.json
+    Set-Location "{{ tauri_dir }}"; bun run tauri build --no-bundle --config src-tauri/tauri.onedir.conf.json
 
 # Build web app
 [unix]

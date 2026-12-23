@@ -1,7 +1,8 @@
 # Weekly check for new commits in jamiepine/voicebox. Opens (or updates) a
-# pull request from the branch `upstream-sync` into main. When the merge
-# conflicts, the branch holds plain upstream main and the PR says so; resolve
-# it locally with `git merge upstream/main`.
+# pull request from upstream's main branch straight into main.
+#
+# Nothing is pushed to this fork: the workflow token may not push commits that
+# change .github/workflows, and upstream changes those files.
 #
 # Needs: Settings → Actions → General → "Allow GitHub Actions to create and
 # approve pull requests".
@@ -13,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
 
 jobs:
@@ -23,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Fetch upstream
@@ -31,36 +33,33 @@ jobs:
           git fetch upstream main
           echo "NEW=$(git rev-list --count HEAD..upstream/main)" >> "$GITHUB_ENV"
 
-      - name: Merge into upstream-sync
-        if: env.NEW != '0'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B upstream-sync
-          if git merge --no-ff --no-edit upstream/main; then
-            echo "CONFLICT=no" >> "$GITHUB_ENV"
-          else
-            git merge --abort
-            git reset --hard upstream/main
-            echo "CONFLICT=yes" >> "$GITHUB_ENV"
-          fi
-          git push --force origin upstream-sync
-
-      - name: Open pull request
+      - name: Open or update pull request
         if: env.NEW != '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$CONFLICT" = "yes" ]; then
-            note="The merge conflicts with this fork. The branch contains upstream main as is; merge locally with \`git fetch upstream && git merge upstream/main\` and resolve the conflicts."
-          else
-            note="Merged cleanly. Run the backend tests and a dev build before merging."
-          fi
-          body="$NEW new upstream commit(s) from jamiepine/voicebox.
+          # Exit code 0: clean merge, 1: conflicts, anything else: a real error.
+          rc=0
+          git merge-tree --write-tree --name-only --no-messages HEAD upstream/main > merge.txt || rc=$?
+          if [ "$rc" -gt 1 ]; then exit "$rc"; fi
+          {
+            echo "$NEW new upstream commit(s) from jamiepine/voicebox."
+            echo
+            if [ "$rc" -eq 1 ]; then
+              echo "The merge conflicts with this fork. Merge locally with \`git fetch upstream && git merge upstream/main\` and resolve these files:"
+              echo
+              tail -n +2 merge.txt | sort -u | sed 's/.*/- `&`/'
+            else
+              echo "Merges cleanly. Run the backend tests and a dev build before merging."
+            fi
+          } > body.md
 
-          $note"
-          if gh pr list --head upstream-sync --state open --json number --jq '.[0].number' | grep -q .; then
-            gh pr edit upstream-sync --body "$body"
+          pulls="repos/$GITHUB_REPOSITORY/pulls"
+          number=$(gh api "$pulls?state=open&base=main&head=jamiepine:main" --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh api -X PATCH "$pulls/$number" -F body=@body.md --jq .html_url
           else
-            gh pr create --base main --head upstream-sync --title "Sync with upstream Voicebox" --body "$body"
+            gh api -X POST "$pulls" -f title="Sync with upstream Voicebox" \
+              -f head=jamiepine:main -f base=main -F maintainer_can_modify=false \
+              -F body=@body.md --jq .html_url
           fi

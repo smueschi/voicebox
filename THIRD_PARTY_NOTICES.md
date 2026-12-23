@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- inputs-sha256: fb50e456b1f88fc253df8c5be211b1dc02cbf4b4ce81d256dcd8ba2d9e87ec73 -->
+<!-- inputs-sha256: e381d12b958f698e82d060dcac729abaa96d1c6ac37702cc912317dac4615e66 -->
 
 Voicebox's own source code is MIT licensed (see `LICENSE`). The distributed
 desktop installers and server archives bundle the third-party software below.
@@ -33,13 +33,13 @@ The exact source of these components is attached to each GitHub release as
 
 ## Other copyleft and weak-copyleft packages
 
-**Python:** certifi 2026.11.20 (Mozilla Public License 2.0 (MPL 2.0); MPL-2.0), espeakng-loader 0.2.4 (MIT wrapper; bundles espeak-ng (GPL-3.0-or-later)), num2words 0.5.14 (LGPL; GNU Library or Lesser General Public License (LGPL)), orjson 3.13.0 (MPL-2.0 AND (Apache-2.0 OR MIT)), pedalboard 0.9.20 (GPL-3.0), piper_phonemize 1.5.9 (GPL-3.0 (LICENSE.md in the wheel; bundles espeak-ng)), pykakasi 2.3.0 (GNU General Public License v3 or later (GPLv3+); GPL-3.0-or-later), soxr 1.2.0 (LGPL-2.1-or-later), tqdm 4.70.1 (MPL-2.0 AND MIT)
+**Python:** av 19.0.2 (BSD-3-Clause wrapper; bundles FFmpeg with x264 and x265 (GPL-2.0-or-later)), certifi 2026.11.20 (Mozilla Public License 2.0 (MPL 2.0); MPL-2.0), espeakng-loader 0.2.4 (MIT wrapper; bundles espeak-ng (GPL-3.0-or-later)), num2words 0.5.14 (LGPL; GNU Library or Lesser General Public License (LGPL)), orjson 3.13.0 (MPL-2.0 AND (Apache-2.0 OR MIT)), pedalboard 0.9.20 (GPL-3.0), piper_phonemize 1.5.9 (GPL-3.0 (LICENSE.md in the wheel; bundles espeak-ng)), pykakasi 2.3.0 (GNU General Public License v3 or later (GPLv3+); GPL-3.0-or-later), soxr 1.2.0 (LGPL-2.1-or-later), tqdm 4.70.1 (MPL-2.0 AND MIT)
 
 **JavaScript:** none
 
 **Rust:** cssparser 0.29.6 (MPL-2.0), cssparser-macros 0.6.1 (MPL-2.0), dtoa-short 0.3.5 (MPL-2.0), option-ext 0.2.0 (MPL-2.0), r-efi 5.3.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), r-efi 6.0.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), selectors 0.24.0 (MPL-2.0), symphonia 0.5.5 (MPL-2.0), symphonia-bundle-flac 0.5.5 (MPL-2.0), symphonia-bundle-mp3 0.5.5 (MPL-2.0), symphonia-codec-aac 0.5.5 (MPL-2.0), symphonia-codec-adpcm 0.5.5 (MPL-2.0), symphonia-codec-alac 0.5.5 (MPL-2.0), symphonia-codec-pcm 0.5.5 (MPL-2.0), symphonia-codec-vorbis 0.5.5 (MPL-2.0), symphonia-core 0.5.5 (MPL-2.0), symphonia-format-caf 0.5.5 (MPL-2.0), symphonia-format-isomp4 0.5.5 (MPL-2.0), symphonia-format-mkv 0.5.5 (MPL-2.0), symphonia-format-ogg 0.5.5 (MPL-2.0), symphonia-format-riff 0.5.5 (MPL-2.0), symphonia-metadata 0.5.5 (MPL-2.0), symphonia-utils-xiph 0.5.5 (MPL-2.0)
 
-## Python sidecar (234 packages)
+## Python sidecar (237 packages)
 
 | Package | Version | Licence | Source |
 | --- | --- | --- | --- |
@@ -54,6 +54,7 @@ The exact source of these components is attached to each GitHub release as
 | attrs | 26.1.0 | MIT | https://www.attrs.org/en/stable/changelog.html |
 | audioread | 3.1.0 | MIT | https://github.com/beetbox/audioread |
 | Authlib | 1.9.11 | BSD License; BSD-3-Clause | https://github.com/authlib/authlib |
+| av | 19.0.2 | BSD-3-Clause wrapper; bundles FFmpeg with x264 and x265 (GPL-2.0-or-later) | https://pyav.basswood.io |
 | babel | 2.19.0 | BSD-3-Clause | https://babel.pocoo.org/ |
 | beartype | 0.23.1 | MIT | - |
 | blis | 1.3.4 | BSD License; BSD | https://github.com/explosion/cython-blis |
@@ -74,6 +75,7 @@ The exact source of these components is attached to each GitHub release as
 | conformer | 0.3.2 | MIT; MIT License | https://github.com/lucidrains/conformer |
 | cryptography | 51.0.0 | Apache-2.0 OR BSD-3-Clause | https://github.com/pyca/cryptography |
 | csvw | 4.2.0 | Apache Software License; Apache 2.0 | https://github.com/cldf/csvw |
+| ctranslate2 | 4.8.4 | MIT | https://opennmt.net |
 | curated-tokenizers | 0.0.10 | MIT; MIT License | https://github.com/explosion/curated-tokenizers |
 | curated-transformers | 0.1.1 | MIT | https://github.com/explosion/curated-transformers |
 | cyclopts | 5.7.0 | Apache-2.0 | https://github.com/BrianPugh/cyclopts |
@@ -94,6 +96,7 @@ The exact source of these components is attached to each GitHub release as
 | espeakng-loader | 0.2.4 | MIT wrapper; bundles espeak-ng (GPL-3.0-or-later) | - |
 | exceptiongroup | 1.3.2 | MIT License | https://github.com/agronholm/exceptiongroup/blob/main/CHANGES.rst |
 | fastapi | 0.165.0 | MIT | https://github.com/fastapi/fastapi |
+| faster-whisper | 1.2.1 | MIT License; MIT | https://github.com/SYSTRAN/faster-whisper |
 | fastmcp | 3.4.12 | Apache-2.0 | https://gofastmcp.com |
 | fastmcp-slim | 3.4.12 | Apache-2.0 | https://gofastmcp.com |
 | filelock | 4.2.4 | MIT | https://github.com/tox-dev/py-filelock |

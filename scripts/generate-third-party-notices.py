@@ -63,6 +63,7 @@ PLATFORM_VERSIONED = {"torch", "torchaudio", "torchvision"}
 
 # Packages whose metadata is missing or misleading. Keys are normalised names.
 LICENCE_OVERRIDES = {
+    "av": "BSD-3-Clause wrapper; bundles FFmpeg with x264 and x265 (GPL-2.0-or-later)",
     "pedalboard": "GPL-3.0",
     "piper-phonemize": "GPL-3.0 (LICENSE.md in the wheel; bundles espeak-ng)",
     "espeakng-loader": "MIT wrapper; bundles espeak-ng (GPL-3.0-or-later)",

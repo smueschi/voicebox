@@ -20,3 +20,8 @@ def unload_whisper_model():
     """Unload Whisper model to free memory."""
     backend = get_stt_backend()
     backend.unload_model()
+
+
+def whisper_language(language: str | None) -> str | None:
+    """Whisper knows Filipino as Tagalog ("tl"); Voicebox uses ISO "fil"."""
+    return "tl" if language == "fil" else language

@@ -1,7 +1,9 @@
-import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { ModelLicenceBadge } from '@/components/ModelLicenceBadge';
 import { FormControl } from '@/components/ui/form';
 import {
   Select,
@@ -10,33 +12,80 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { VoiceProfileResponse } from '@/lib/api/types';
+import { apiClient } from '@/lib/api/client';
+import type { ModelStatus, VoiceProfileResponse } from '@/lib/api/types';
 import { engineBestFor } from '@/lib/constants/engineGuide';
 import { getLanguageOptionsForEngine, type LanguageCode } from '@/lib/constants/languages';
 import type { GenerationFormValues } from '@/lib/hooks/useGenerationForm';
 import { useGpuQwenAvailable } from '@/lib/hooks/useGpuQwen';
 import { useUpdateProfile } from '@/lib/hooks/useProfiles';
+import { useSmallGpuVramMb } from '@/lib/hooks/useGpuVram';
+import { useUnavailableEngines } from '@/lib/hooks/useUnavailableEngines';
+import { cn } from '@/lib/utils/cn';
+import { useUIStore } from '@/stores/uiStore';
 
 /**
  * Engine/model options and their display metadata.
  * Adding a new engine means adding one entry here.
  */
 const ENGINE_OPTIONS = [
-  { value: 'qwen:1.7B', label: 'Qwen3-TTS 1.7B', engine: 'qwen' },
-  { value: 'qwen:0.6B', label: 'Qwen3-TTS 0.6B', engine: 'qwen' },
-  { value: 'qwen_cpp:1.7B', label: 'Qwen3-TTS 1.7B (GPU)', engine: 'qwen_cpp' },
-  { value: 'qwen_cpp:0.6B', label: 'Qwen3-TTS 0.6B (GPU)', engine: 'qwen_cpp' },
-  { value: 'qwen_custom_voice:1.7B', label: 'Qwen CustomVoice 1.7B', engine: 'qwen_custom_voice' },
-  { value: 'qwen_custom_voice:0.6B', label: 'Qwen CustomVoice 0.6B', engine: 'qwen_custom_voice' },
-  { value: 'qwen_voice_design', label: 'Qwen VoiceDesign 1.7B', engine: 'qwen_voice_design' },
-  { value: 'luxtts', label: 'LuxTTS', engine: 'luxtts' },
-  { value: 'chatterbox', label: 'Chatterbox', engine: 'chatterbox' },
-  { value: 'chatterbox_turbo', label: 'Chatterbox Turbo', engine: 'chatterbox_turbo' },
-  { value: 'tada:1B', label: 'TADA 1B', engine: 'tada' },
-  { value: 'tada:3B', label: 'TADA 3B Multilingual', engine: 'tada' },
-  { value: 'kokoro', label: 'Kokoro 82M', engine: 'kokoro' },
-  { value: 'omnivoice', label: 'OmniVoice (non-commercial)', engine: 'omnivoice' },
+  { value: 'qwen:1.7B', label: 'Qwen3-TTS 1.7B', engine: 'qwen', modelName: 'qwen-tts-1.7B' },
+  { value: 'qwen:0.6B', label: 'Qwen3-TTS 0.6B', engine: 'qwen', modelName: 'qwen-tts-0.6B' },
+  {
+    value: 'qwen_cpp:1.7B',
+    label: 'Qwen3-TTS 1.7B (GPU)',
+    engine: 'qwen_cpp',
+    modelName: 'qwen-cpp-1.7B',
+  },
+  {
+    value: 'qwen_cpp:0.6B',
+    label: 'Qwen3-TTS 0.6B (GPU)',
+    engine: 'qwen_cpp',
+    modelName: 'qwen-cpp-0.6B',
+  },
+  {
+    value: 'qwen_custom_voice:1.7B',
+    label: 'Qwen CustomVoice 1.7B',
+    engine: 'qwen_custom_voice',
+    modelName: 'qwen-custom-voice-1.7B',
+  },
+  {
+    value: 'qwen_custom_voice:0.6B',
+    label: 'Qwen CustomVoice 0.6B',
+    engine: 'qwen_custom_voice',
+    modelName: 'qwen-custom-voice-0.6B',
+  },
+  {
+    value: 'qwen_voice_design',
+    label: 'Qwen VoiceDesign 1.7B',
+    engine: 'qwen_voice_design',
+    modelName: 'qwen-voice-design-1.7B',
+  },
+  { value: 'luxtts', label: 'LuxTTS', engine: 'luxtts', modelName: 'luxtts' },
+  { value: 'chatterbox', label: 'Chatterbox', engine: 'chatterbox', modelName: 'chatterbox-tts' },
+  {
+    value: 'chatterbox_turbo',
+    label: 'Chatterbox Turbo',
+    engine: 'chatterbox_turbo',
+    modelName: 'chatterbox-turbo',
+  },
+  { value: 'tada:1B', label: 'TADA 1B', engine: 'tada', modelName: 'tada-1b' },
+  { value: 'tada:3B', label: 'TADA 3B Multilingual', engine: 'tada', modelName: 'tada-3b-ml' },
+  { value: 'kokoro', label: 'Kokoro 82M', engine: 'kokoro', modelName: 'kokoro' },
+  {
+    value: 'omnivoice',
+    label: 'OmniVoice (non-commercial)',
+    engine: 'omnivoice',
+    modelName: 'omnivoice',
+  },
 ] as const;
+
+/** Options that tend to run out of memory on GPUs under SMALL_GPU_VRAM_MB. */
+const LARGE_MODEL_VALUES = new Set<string>([
+  'qwen:1.7B',
+  'qwen_custom_voice:1.7B',
+  'qwen_voice_design',
+]);
 
 /** Engines that only support English and should force language to 'en' on select. */
 const ENGLISH_ONLY_ENGINES = new Set(['luxtts', 'chatterbox_turbo']);
@@ -134,18 +183,49 @@ interface EngineModelSelectorProps {
 }
 
 export function EngineModelSelector({ form, compact, selectedProfile }: EngineModelSelectorProps) {
+  const { t } = useTranslation();
   const engine = form.watch('engine') || 'qwen';
   const modelSize = form.watch('modelSize');
   const selectValue = getSelectValue(engine, modelSize);
   const availableOptions = getAvailableOptions(selectedProfile);
+  const unavailableEngines = useUnavailableEngines();
+  const { data: modelStatus } = useQuery({
+    queryKey: ['modelStatus'],
+    queryFn: () => apiClient.getModelStatus(),
+  });
+  const modelsByName = useMemo(
+    () => new Map<string, ModelStatus>((modelStatus?.models ?? []).map((m) => [m.model_name, m])),
+    [modelStatus],
+  );
+  const selectableOptions = availableOptions.filter((opt) => !unavailableEngines.has(opt.engine));
+  const smallGpuVramMb = useSmallGpuVramMb();
+  const chosenModelSize = useUIStore((state) => state.selectedModelSize);
+  const setChosenModelSize = useUIStore((state) => state.setSelectedModelSize);
 
-  const currentEngineAvailable = availableOptions.some((opt) => opt.value === selectValue);
+  // On a small GPU, keep Qwen on 0.6B unless the user picked 1.7B this session.
+  useEffect(() => {
+    if (smallGpuVramMb === null || chosenModelSize === '1.7B') return;
+    if (
+      (engine === 'qwen' || engine === 'qwen_custom_voice') &&
+      (!modelSize || modelSize === '1.7B')
+    ) {
+      form.setValue('modelSize', '0.6B');
+    }
+  }, [smallGpuVramMb, chosenModelSize, engine, modelSize, form]);
+
+  function handleSelect(value: string) {
+    applyEngineSelection(form, value);
+    const [, size] = value.split(':');
+    if (size === '1.7B' || size === '0.6B') setChosenModelSize(size);
+  }
+
+  const currentEngineAvailable = selectableOptions.some((opt) => opt.value === selectValue);
 
   useEffect(() => {
-    if (!currentEngineAvailable && availableOptions.length > 0) {
-      applyEngineSelection(form, availableOptions[0].value);
+    if (!currentEngineAvailable && selectableOptions.length > 0) {
+      applyEngineSelection(form, selectableOptions[0].value);
     }
-  }, [availableOptions, currentEngineAvailable, form]);
+  }, [selectableOptions, currentEngineAvailable, form]);
 
   const itemClass = compact ? 'text-xs text-muted-foreground' : undefined;
   const triggerClass = compact
@@ -153,23 +233,45 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
     : undefined;
 
   return (
-    <Select value={selectValue} onValueChange={(v) => applyEngineSelection(form, v)}>
+    <Select value={selectValue} onValueChange={handleSelect}>
       <FormControl>
-        <SelectTrigger className={triggerClass}>
+        <SelectTrigger className={cn(triggerClass, '[&_[data-vram-hint]]:hidden')}>
           <SelectValue />
         </SelectTrigger>
       </FormControl>
       <SelectContent side={compact ? 'top' : undefined}>
-        {availableOptions.map((opt) => (
-          <SelectItem
-            key={opt.value}
-            value={opt.value}
-            className={itemClass}
-            description={engineBestFor(opt.engine)}
-          >
-            {opt.label}
-          </SelectItem>
-        ))}
+        {availableOptions.map((opt) => {
+          const unavailableReason = unavailableEngines.get(opt.engine);
+          const vramHint =
+            smallGpuVramMb !== null && !unavailableReason && LARGE_MODEL_VALUES.has(opt.value)
+              ? t('generation.modelPicker.vramHint', { gb: (smallGpuVramMb / 1024).toFixed(1) })
+              : null;
+          return (
+            <SelectItem
+              key={opt.value}
+              value={opt.value}
+              className={itemClass}
+              disabled={unavailableReason !== undefined}
+              description={engineBestFor(opt.engine)}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                {opt.label}
+                <ModelLicenceBadge
+                  licence={modelsByName.get(opt.modelName)?.licence}
+                  commercialUse={modelsByName.get(opt.modelName)?.commercial_use}
+                />
+              </span>
+              {unavailableReason && (
+                <span className="block text-xs text-muted-foreground">{unavailableReason}</span>
+              )}
+              {vramHint && (
+                <span data-vram-hint className="block text-xs text-amber-600 dark:text-amber-400">
+                  {vramHint}
+                </span>
+              )}
+            </SelectItem>
+          );
+        })}
       </SelectContent>
     </Select>
   );

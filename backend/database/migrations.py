@@ -42,6 +42,7 @@ def run_migrations(engine) -> None:
     _migrate_effect_presets(engine, inspector, tables)
     _migrate_generation_versions(engine, inspector, tables)
     _migrate_capture_settings(engine, inspector, tables)
+    _migrate_generation_settings(engine, inspector, tables)
     _migrate_mcp_bindings(engine, inspector, tables)
     _migrate_autoplay_default_off(engine, inspector, tables)
     _normalize_storage_paths(engine, tables)
@@ -186,6 +187,8 @@ def _migrate_generations(engine, inspector, tables: set[str]) -> None:
             "source VARCHAR NOT NULL DEFAULT 'manual'",
             "source",
         )
+    if "generation_seconds" not in columns:
+        _add_column(engine, "generations", "generation_seconds FLOAT", "generation_seconds")
 
 
 def _migrate_effect_presets(engine, inspector, tables: set[str]) -> None:
@@ -202,6 +205,18 @@ def _migrate_generation_versions(engine, inspector, tables: set[str]) -> None:
     columns = _get_columns(inspector, "generation_versions")
     if "source_version_id" not in columns:
         _add_column(engine, "generation_versions", "source_version_id VARCHAR", "source_version_id")
+
+
+def _migrate_generation_settings(engine, inspector, tables: set[str]) -> None:
+    if "generation_settings" not in tables:
+        return
+    if "device_preference" not in _get_columns(inspector, "generation_settings"):
+        _add_column(
+            engine,
+            "generation_settings",
+            "device_preference VARCHAR NOT NULL DEFAULT 'auto'",
+            "device_preference",
+        )
 
 
 def _migrate_capture_settings(engine, inspector, tables: set[str]) -> None:

@@ -82,6 +82,9 @@ class Generation(Base):
     # profile's personality LLM before TTS. Future sources (bulk import,
     # agent replies, etc.) can extend this.
     source = Column(String, nullable=False, default="manual")
+    # Seconds the last successful run took, from leaving the queue to saved
+    # audio (includes loading the model when it had to be loaded).
+    generation_seconds = Column(Float, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
 
 
@@ -241,6 +244,8 @@ class GenerationSettings(Base):
     autoplay_on_generate = Column(Boolean, nullable=False, default=False)
     # Marker for the one-time "autoplay off" migration (see migrations.py).
     autoplay_default_off_applied = Column(Boolean, nullable=False, default=True)
+    # auto | cpu | cuda | xpu | directml | mps | mlx; read by services/accelerator.
+    device_preference = Column(String, nullable=False, default="auto")
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
 
@@ -286,6 +291,26 @@ class MCPClientBinding(Base):
     # (rewrite) before TTS by default. Callers can still override per call.
     default_personality = Column(Boolean, nullable=False, default=False)
     last_seen_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
+
+
+class SetupState(Base):
+    """Singleton row recording whether first-run setup has been finished or skipped.
+
+    ``completed_at`` stays null until the user finishes or skips the setup
+    wizard. Installs that already hold profiles, generations or captures when
+    this row is first created are treated as returning users and marked
+    ``existing_install`` so they never see the wizard.
+    """
+
+    __tablename__ = "setup_state"
+
+    id = Column(Integer, primary_key=True, default=1)
+    completed_at = Column(DateTime, nullable=True)
+    outcome = Column(String, nullable=True)  # finished | skipped | existing_install
+    starter_tier = Column(String, nullable=True)
+    starter_profile_id = Column(String, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 

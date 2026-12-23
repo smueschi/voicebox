@@ -11,7 +11,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 
-from ..models import GenerationRequest, GenerationResponse, HistoryQuery, HistoryResponse, HistoryListResponse, GenerationVersionResponse, EffectConfig
+from ..models import GenerationRequest, GenerationResponse, GenerationSource, HistoryQuery, HistoryResponse, HistoryListResponse, GenerationVersionResponse, EffectConfig
 from ..database import Generation as DBGeneration, GenerationVersion as DBGenerationVersion, StoryItem as DBStoryItem, VoiceProfile as DBVoiceProfile
 from .. import config
 
@@ -101,7 +101,7 @@ async def create_generation(
     status: str = "completed",
     engine: Optional[str] = "qwen",
     model_size: Optional[str] = None,
-    source: str = "manual",
+    source: GenerationSource = "manual",
 ) -> GenerationResponse:
     """
     Create a new generation history entry.
@@ -267,6 +267,7 @@ async def list_generations(
             error=generation.error,
             is_favorited=bool(generation.is_favorited),
             created_at=generation.created_at,
+            generation_seconds=generation.generation_seconds,
             versions=versions,
             active_version_id=active_version_id,
         ))
@@ -275,9 +276,6 @@ async def list_generations(
         items=items,
         total=total_count,
     )
-
-
-IN_PROGRESS_STATUSES = ("loading_model", "generating")
 
 
 def _delete_generation_row(generation: DBGeneration, db: Session) -> None:
@@ -293,27 +291,6 @@ def _delete_generation_row(generation: DBGeneration, db: Session) -> None:
                 # locked file behind as an orphan instead of rolling back.
                 logger.warning("Could not delete generation audio %s", audio_path)
     db.delete(generation)
-
-
-async def delete_generations(generation_ids: list[str], db: Session) -> int:
-    """Delete the given generations in one commit; running ones are skipped.
-
-    Returns:
-        Number of generations deleted.
-    """
-    ids = list(dict.fromkeys(generation_ids))
-    if not ids:
-        return 0
-    rows = (
-        db.query(DBGeneration)
-        .filter(DBGeneration.id.in_(ids))
-        .filter(DBGeneration.status.notin_(IN_PROGRESS_STATUSES) | DBGeneration.status.is_(None))
-        .all()
-    )
-    for generation in rows:
-        _delete_generation_row(generation, db)
-    db.commit()
-    return len(rows)
 
 
 async def delete_generation(

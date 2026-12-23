@@ -1,4 +1,40 @@
 {
+  "readiness": {
+    "capability": {
+      "speech": "Voz",
+      "dictation": "Ditado",
+      "transcription": "Transcrição",
+      "writing_help": "Ajuda na escrita"
+    },
+    "state": {
+      "ready": "Pronto",
+      "not_downloaded": "Não baixado",
+      "downloading": "Baixando",
+      "loading": "Carregando",
+      "needs_setup": "Requer configuração",
+      "error": "Erro"
+    },
+    "actions": {
+      "download": "Baixar",
+      "retry": "Tentar novamente",
+      "chooseAnother": "Escolher outro"
+    },
+    "banner": {
+      "downloading": "{{capability}}: baixando {{model}}…"
+    },
+    "status": {
+      "title": "Status do mecanismo",
+      "allReady": "Tudo pronto",
+      "needsAttention": "Algo precisa de atenção"
+    },
+    "serverDown": {
+      "title": "O mecanismo do Voicebox não está em execução.",
+      "openLogs": "Abrir logs"
+    },
+    "dictate": {
+      "needsSetup": "O ditado precisa de configuração. Siga a lista desta página."
+    }
+  },
   "common": {
     "cancel": "Cancelar",
     "save": "Salvar",
@@ -256,7 +292,7 @@
       "placeholder": "Um homem mais velho de voz quente e rouca, com sotaque escocês pausado e um toque de humor.",
       "engineNote": "Usa Qwen VoiceDesign",
       "badge": "Voz projetada",
-      "note": "Este perfil usa uma voz descrita. A descrição não pode ser alterada após a criação."
+      "note": "Este perfil usa uma voz descrita. Editar a descrição muda o som das novas gerações."
     },
     "sampleTabs": {
       "upload": "Enviar",
@@ -296,7 +332,7 @@
       "referenceRequired": "O texto de referência é obrigatório ao adicionar uma amostra",
       "sampleRequired": "A amostra de áudio é obrigatória",
       "referenceTextRequired": "O texto de referência é obrigatório",
-      "audioTooLong": "O áudio é muito longo ({{duration}}). A duração máxima é {{max}}.",
+      "audioTooLong": "O áudio é muito longo ({{duration}} s). A duração máxima é {{max}} s.",
       "audioFailed": "Falha ao validar o arquivo de áudio. Tente outro arquivo."
     },
     "toast": {
@@ -336,7 +372,7 @@
       "referenceTextRequired": "Texto de referência obrigatório",
       "referenceTextRequiredDescription": "Forneça o texto de referência para a amostra de áudio.",
       "invalidAudio": "Arquivo de áudio inválido",
-      "invalidAudioDescription": "A duração do áudio é {{duration}}, mas o máximo é {{max}}.",
+      "invalidAudioDescription": "A duração do áudio é {{duration}} s, mas o máximo é {{max}} s.",
       "validationError": "Erro de validação",
       "rollbackFailed": "Falha na reversão",
       "rollbackFailedDescription": "O perfil criado não pôde ser removido após a falha no envio da amostra.",
@@ -701,6 +737,9 @@
     }
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "Precisa de cerca de 6 GB de memória de GPU; esta GPU tem {{gb}} GB"
+    },
     "placeholder": {
       "storyWithEffects": "Gerar fala para \"{{name}}\"… (digite / para efeitos)",
       "story": "Gerar fala para \"{{name}}\"…",
@@ -711,7 +750,8 @@
     "button": {
       "generate": "Gerar fala",
       "generating": "Gerando…",
-      "selectFirst": "Selecione um perfil de voz primeiro"
+      "selectFirst": "Selecione um perfil de voz primeiro",
+      "unsupportedProfile": "Este perfil de voz não pode ser usado com o modelo selecionado"
     },
     "instruct": {
       "show": "Mostrar instruções de entrega",
@@ -851,6 +891,11 @@
           "profiles": "Listar vozes",
           "history": "Gerações anteriores"
         }
+      },
+      "runSetup": {
+        "title": "Configuração inicial",
+        "description": "Verifique este computador, escolha uma voz inicial e ouça-a de novo.",
+        "action": "Executar a configuração de novo"
       }
     },
     "generation": {
@@ -1113,6 +1158,12 @@
       "vramUsed": "{{mb}} MB de VRAM",
       "noAcceleration": "Nenhuma aceleração por GPU detectada",
       "active": "Ativo",
+      "selfTest": {
+        "passed": "Autoteste aprovado",
+        "failed": "Autoteste falhou, usando a CPU",
+        "pending": "Executando autoteste…",
+        "skipped": "Autoteste ignorado"
+      },
       "cuda": {
         "title": "Backend CUDA",
         "description": "Aceleração por GPU NVIDIA via um backend CUDA baixável.",
@@ -1171,6 +1222,15 @@
     "about": {
       "tagline": "O estúdio de síntese de voz de código aberto. Clone vozes, gere fala, aplique efeitos e crie apps com voz — tudo rodando localmente na sua máquina.",
       "createdBy": "Criado por",
+      "licenseNotice": "Source code: MIT. Installers and server binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+      "legal": {
+        "open": "Licenses and source offer",
+        "title": "Licenses and source offer",
+        "description": "Voicebox's source is MIT. The distributed binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+        "sourceOffer": "Source offer",
+        "gpl": "GPL-3.0",
+        "thirdParty": "Third-party notices"
+      },
       "buyCoffee": "Me pague um café",
       "license": "Licenciado sob a <link>MIT</link>"
     }
@@ -1260,6 +1320,129 @@
       "migrationFailed": "Falha na migração",
       "migrationFailedGeneric": "Falha ao migrar os modelos",
       "migrationConnectionLost": "Conexão perdida durante a migração"
+    }
+  },
+  "microphonePermission": {
+    "title": "O acesso ao microfone está bloqueado",
+    "blockedError": "O acesso ao microfone está bloqueado.",
+    "body": {
+      "windows": "O Voicebox não pode usar seu microfone porque o acesso foi negado. Se o Windows estiver bloqueando, escolha Abrir configurações de privacidade, ative Acesso ao microfone e Permitir que aplicativos da área de trabalho acessem seu microfone e depois escolha Tentar novamente.",
+      "macos": "O Voicebox não pode usar seu microfone porque o acesso foi negado. Escolha Abrir configurações de privacidade e ative o Voicebox em Privacidade e Segurança → Microfone. O macOS aplica a alteração depois que você fecha e abre o Voicebox novamente.",
+      "linux": "O Voicebox não pode usar seu microfone porque o acesso foi negado. Verifique se há um microfone conectado e se as configurações de som ou privacidade do seu desktop permitem que o Voicebox o use, depois escolha Tentar novamente.",
+      "browser": "Seu navegador bloqueou o acesso ao microfone nesta página. Clique no ícone de configurações do site ao lado da barra de endereços, permita o microfone e depois escolha Tentar novamente."
+    },
+    "stillBlocked": {
+      "default": "O acesso ao microfone continua bloqueado. Verifique as configurações acima e tente novamente.",
+      "macos": "O acesso ao microfone continua bloqueado. Se você acabou de ativá-lo, feche e abra o Voicebox novamente."
+    },
+    "retry": "Tentar novamente",
+    "retrying": "Tentando…",
+    "openSettings": "Abrir configurações de privacidade"
+  },
+  "setup": {
+    "title": "Configurar o Voicebox",
+    "subtitle": "Alguns passos rápidos até sua primeira voz. Você pode pular qualquer um deles.",
+    "stepOf": "Etapa {{current}} de {{total}}",
+    "steps": {
+      "check": "Verificação",
+      "starter": "Voz inicial",
+      "privacy": "Privacidade",
+      "try": "Experimente"
+    },
+    "actions": {
+      "skip": "Pular configuração",
+      "back": "Voltar",
+      "continue": "Continuar",
+      "finish": "Abrir o Voicebox",
+      "recheck": "Verificar de novo",
+      "download": "Baixar {{size}}",
+      "useVoice": "Usar esta voz",
+      "cancel": "Cancelar",
+      "retry": "Tentar novamente",
+      "changeFolder": "Alterar pasta",
+      "openLogs": "Abrir logs"
+    },
+    "check": {
+      "title": "Verificando este computador",
+      "description": "O Voicebox analisa seu hardware para escolher um mecanismo de voz que funcione bem aqui.",
+      "running": "Verificando…",
+      "failed": "Não foi possível fazer a verificação: {{error}}",
+      "probe": {
+        "os": "Sistema",
+        "ram": "Memória",
+        "disk": "Espaço livre",
+        "cache": "Pasta de modelos",
+        "accelerator": "Acelerador",
+        "network": "Downloads de modelos"
+      },
+      "ramLow": "{{value}} · menos de 8 GB, então vamos usar um mecanismo leve",
+      "cacheWritable": "Gravável",
+      "cacheNotWritable": "Não é possível gravar aqui: {{error}}",
+      "diskLow": "{{value}} · apertado para baixar modelos",
+      "cpuOnly": "Roda na CPU. Espere alguns segundos por frase. Escolhemos um mecanismo leve para você.",
+      "selfTestFailed": "O autoteste da GPU falhou, então o Voicebox usa a CPU. {{reason}}",
+      "selfTestPending": "Testando a GPU…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms, os downloads podem ficar lentos",
+      "networkOffline": "Não foi possível acessar {{host}}. Você ainda pode usar os modelos já baixados."
+    },
+    "starter": {
+      "title": "Escolha uma voz inicial",
+      "description": "Escolhemos o nível ideal para este computador. Todas as vozes iniciais têm licença para uso comercial.",
+      "recommended": "Recomendado",
+      "tiers": {
+        "light": {
+          "name": "Leve",
+          "summary": "Rápido em qualquer computador, inclusive só com CPU."
+        },
+        "balanced": {
+          "name": "Equilibrado",
+          "summary": "Fala mais natural. Melhor com uma GPU."
+        },
+        "best": {
+          "name": "Máximo",
+          "summary": "Qualidade máxima. Requer uma GPU potente e mais espaço em disco."
+        }
+      },
+      "voice": "Voz: {{name}}",
+      "commercialOk": "Uso comercial permitido",
+      "nonCommercial": "Não comercial",
+      "totalDownload": "Download: {{size}}",
+      "alreadyDownloaded": "Já baixada",
+      "needsDisk": "Precisa de {{needed}}, você tem {{free}}",
+      "needsNetwork": "Precisa de conexão para baixar",
+      "unavailable": "Indisponível neste computador",
+      "offlineNothing": "Você está offline e nenhuma voz inicial foi baixada ainda. Pule por enquanto e baixe uma depois em Modelos.",
+      "downloading": "Baixando {{name}}…",
+      "progress": "{{percent}}% · {{done}} de {{total}}",
+      "speed": "{{speed}}/s",
+      "eta": "Faltam {{eta}}",
+      "connecting": "Conectando…",
+      "downloadDone": "Download concluído. Sua voz inicial está pronta.",
+      "downloadFailed": "Falha no download",
+      "folderHint": "Os modelos ficam salvos em {{path}}. Os logs estão em Configurações → Logs do Servidor.",
+      "continueWhileDownloading": "Você pode continuar enquanto o download acontece."
+    },
+    "privacy": {
+      "title": "Sua voz fica neste computador",
+      "local": "Textos, gravações e vozes são processados e armazenados neste computador. Nada é enviado.",
+      "network": "O Voicebox só se conecta à internet para baixar os modelos que você escolher e, no app para desktop, para verificar atualizações.",
+      "noAccount": "Não há conta para criar nem rastreamento de uso para desativar."
+    },
+    "try": {
+      "title": "Diga olá",
+      "description": "Sua voz inicial lê uma breve mensagem de boas-vindas.",
+      "waitingDownload": "Aguardando o download da voz terminar…",
+      "preparing": "Preparando a voz…",
+      "generating": "Falando…",
+      "renderedIn": "Gerado em {{seconds}} s",
+      "play": "Ouvir de novo",
+      "failed": "Não funcionou: {{error}}",
+      "noVoice": "Ainda não há uma voz inicial. Volte para escolher uma ou abra o Voicebox e baixe uma depois.",
+      "sttTitle": "Teste de ditado",
+      "sttAction": "Reproduzir uma amostra",
+      "sttRunning": "Transcrevendo…",
+      "sttResult": "Ouvido: “{{text}}”"
     }
   }
 }

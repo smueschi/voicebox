@@ -1,4 +1,40 @@
 {
+  "readiness": {
+    "capability": {
+      "speech": "語音",
+      "dictation": "聽寫",
+      "transcription": "轉錄",
+      "writing_help": "寫作協助"
+    },
+    "state": {
+      "ready": "就緒",
+      "not_downloaded": "未下載",
+      "downloading": "下載中",
+      "loading": "載入中",
+      "needs_setup": "需要設定",
+      "error": "錯誤"
+    },
+    "actions": {
+      "download": "下載",
+      "retry": "重試",
+      "chooseAnother": "選擇其他"
+    },
+    "banner": {
+      "downloading": "{{capability}}：正在下載 {{model}}…"
+    },
+    "status": {
+      "title": "引擎狀態",
+      "allReady": "全部就緒",
+      "needsAttention": "有項目需要處理"
+    },
+    "serverDown": {
+      "title": "Voicebox 引擎未執行。",
+      "openLogs": "開啟記錄"
+    },
+    "dictate": {
+      "needsSetup": "聽寫需要設定。請依照本頁的清單操作。"
+    }
+  },
   "common": {
     "cancel": "取消",
     "save": "儲存",
@@ -256,7 +292,7 @@
       "placeholder": "一位聲音溫暖沙啞的年長男性，帶著緩慢的蘇格蘭口音和一絲笑意。",
       "engineNote": "使用 Qwen VoiceDesign",
       "badge": "設計的聲音",
-      "note": "此設定檔使用描述產生的聲音。建立後描述無法變更。"
+      "note": "此設定檔使用描述產生的聲音。修改描述會改變之後產生的聲音。"
     },
     "sampleTabs": {
       "upload": "上傳",
@@ -296,7 +332,7 @@
       "referenceRequired": "新增樣本時需要參考文字",
       "sampleRequired": "需要音訊樣本",
       "referenceTextRequired": "需要參考文字",
-      "audioTooLong": "音訊過長({{duration}})。最大時長為 {{max}}。",
+      "audioTooLong": "音訊過長({{duration}} 秒)。最大時長為 {{max}} 秒。",
       "audioFailed": "音訊檔案驗證失敗。請嘗試其他檔案。"
     },
     "toast": {
@@ -336,7 +372,7 @@
       "referenceTextRequired": "需要參考文字",
       "referenceTextRequiredDescription": "請提供音訊樣本的參考文字。",
       "invalidAudio": "音訊檔案無效",
-      "invalidAudioDescription": "音訊時長為 {{duration}},但最大為 {{max}}。",
+      "invalidAudioDescription": "音訊時長為 {{duration}} 秒,但最大為 {{max}} 秒。",
       "validationError": "驗證錯誤",
       "rollbackFailed": "復原失敗",
       "rollbackFailedDescription": "樣本上傳失敗後無法移除已建立的檔案。",
@@ -701,6 +737,9 @@
     }
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "需要約 6 GB 顯示記憶體；此 GPU 只有 {{gb}} GB"
+    },
     "placeholder": {
       "storyWithEffects": "為 \"{{name}}\" 生成語音… (輸入 / 使用效果)",
       "story": "為 \"{{name}}\" 生成語音…",
@@ -711,7 +750,8 @@
     "button": {
       "generate": "生成語音",
       "generating": "生成中…",
-      "selectFirst": "請先選擇聲音檔案"
+      "selectFirst": "請先選擇聲音檔案",
+      "unsupportedProfile": "此語音設定檔無法用於所選模型"
     },
     "instruct": {
       "show": "顯示傳達指示",
@@ -851,6 +891,11 @@
           "profiles": "聲音清單",
           "history": "歷史生成"
         }
+      },
+      "runSetup": {
+        "title": "首次執行設定",
+        "description": "檢查這台電腦、選擇入門聲音並再次試聽。",
+        "action": "重新執行設定"
       }
     },
     "generation": {
@@ -1113,6 +1158,12 @@
       "vramUsed": "{{mb}} MB 顯示記憶體",
       "noAcceleration": "未偵測到 GPU 加速",
       "active": "啟用中",
+      "selfTest": {
+        "passed": "自我檢測通過",
+        "failed": "自我檢測失敗，正在使用 CPU 執行",
+        "pending": "正在自我檢測…",
+        "skipped": "已略過自我檢測"
+      },
       "cuda": {
         "title": "CUDA 後端",
         "description": "透過可下載的 CUDA 後端實現 NVIDIA GPU 加速。",
@@ -1171,6 +1222,15 @@
     "about": {
       "tagline": "開源語音合成工作室。複製聲音、生成語音、套用效果、打造語音驅動的應用程式——全部在您的本機執行。",
       "createdBy": "作者",
+      "licenseNotice": "Source code: MIT. Installers and server binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+      "legal": {
+        "open": "Licenses and source offer",
+        "title": "Licenses and source offer",
+        "description": "Voicebox's source is MIT. The distributed binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+        "sourceOffer": "Source offer",
+        "gpl": "GPL-3.0",
+        "thirdParty": "Third-party notices"
+      },
       "buyCoffee": "請我喝杯咖啡",
       "license": "採用 <link>MIT</link> 授權"
     }
@@ -1260,6 +1320,129 @@
       "migrationFailed": "遷移失敗",
       "migrationFailedGeneric": "遷移模型失敗",
       "migrationConnectionLost": "遷移期間連線中斷"
+    }
+  },
+  "microphonePermission": {
+    "title": "麥克風存取已被封鎖",
+    "blockedError": "麥克風存取已被封鎖。",
+    "body": {
+      "windows": "由於存取遭拒，Voicebox 無法使用你的麥克風。如果是 Windows 封鎖了存取，請選擇「開啟隱私權設定」，開啟「麥克風存取權」和「允許桌面應用程式存取你的麥克風」，然後選擇「重試」。",
+      "macos": "由於存取遭拒，Voicebox 無法使用你的麥克風。請選擇「開啟隱私權設定」，在「隱私權與安全性」→「麥克風」中開啟 Voicebox。結束並重新開啟 Voicebox 後，macOS 才會套用此變更。",
+      "linux": "由於存取遭拒，Voicebox 無法使用你的麥克風。請確認已連接麥克風，且桌面的聲音或隱私權設定允許 Voicebox 使用它，然後選擇「重試」。",
+      "browser": "瀏覽器已封鎖此頁面存取麥克風。請點擊網址列旁的網站設定圖示，允許使用麥克風，然後選擇「重試」。"
+    },
+    "stillBlocked": {
+      "default": "麥克風存取仍被封鎖。請檢查上述設定，然後重試。",
+      "macos": "麥克風存取仍被封鎖。如果你剛剛開啟了權限，請結束並重新開啟 Voicebox。"
+    },
+    "retry": "重試",
+    "retrying": "正在重試…",
+    "openSettings": "開啟隱私權設定"
+  },
+  "setup": {
+    "title": "設定 Voicebox",
+    "subtitle": "只要幾個簡單步驟，就能取得您的第一個聲音。每個步驟都可以略過。",
+    "stepOf": "第 {{current}} 步，共 {{total}} 步",
+    "steps": {
+      "check": "檢查",
+      "starter": "入門聲音",
+      "privacy": "隱私",
+      "try": "試試看"
+    },
+    "actions": {
+      "skip": "略過設定",
+      "back": "返回",
+      "continue": "繼續",
+      "finish": "開啟 Voicebox",
+      "recheck": "重新檢查",
+      "download": "下載 {{size}}",
+      "useVoice": "使用此聲音",
+      "cancel": "取消",
+      "retry": "重試",
+      "changeFolder": "變更資料夾",
+      "openLogs": "開啟日誌"
+    },
+    "check": {
+      "title": "正在檢查這台電腦",
+      "description": "Voicebox 會檢查您的硬體，選擇能在這台電腦上順暢執行的語音引擎。",
+      "running": "檢查中…",
+      "failed": "無法執行檢查：{{error}}",
+      "probe": {
+        "os": "系統",
+        "ram": "記憶體",
+        "disk": "可用磁碟空間",
+        "cache": "模型資料夾",
+        "accelerator": "加速器",
+        "network": "模型下載"
+      },
+      "ramLow": "{{value}} · 不到 8 GB，因此將使用輕量引擎",
+      "cacheWritable": "可寫入",
+      "cacheNotWritable": "無法寫入此處：{{error}}",
+      "diskLow": "{{value}} · 下載模型的空間有點吃緊",
+      "cpuOnly": "在 CPU 上執行。每句話需要數秒。我們已為您選擇輕量引擎。",
+      "selfTestFailed": "GPU 自我測試失敗，Voicebox 將改用 CPU。{{reason}}",
+      "selfTestPending": "正在測試 GPU…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms，下載可能較慢",
+      "networkOffline": "無法連線至 {{host}}。您仍可使用已下載的模型。"
+    },
+    "starter": {
+      "title": "選擇入門聲音",
+      "description": "我們已為這台電腦選好合適的等級。所有入門聲音皆已取得商業用途授權。",
+      "recommended": "推薦",
+      "tiers": {
+        "light": {
+          "name": "輕量",
+          "summary": "在任何電腦上都很快，包括僅有 CPU 的電腦。"
+        },
+        "balanced": {
+          "name": "均衡",
+          "summary": "語音更自然。搭配 GPU 效果最佳。"
+        },
+        "best": {
+          "name": "最佳",
+          "summary": "最高品質。需要效能強大的 GPU 與更多磁碟空間。"
+        }
+      },
+      "voice": "聲音：{{name}}",
+      "commercialOk": "可商用",
+      "nonCommercial": "非商用",
+      "totalDownload": "下載：{{size}}",
+      "alreadyDownloaded": "已下載",
+      "needsDisk": "需要 {{needed}}，目前可用 {{free}}",
+      "needsNetwork": "需要連線才能下載",
+      "unavailable": "此電腦無法使用",
+      "offlineNothing": "您目前處於離線狀態，且尚未下載任何入門聲音。可以先略過，稍後再從「模型」下載。",
+      "downloading": "正在下載 {{name}}…",
+      "progress": "{{percent}}% · {{done}} / {{total}}",
+      "speed": "{{speed}}/s",
+      "eta": "剩餘 {{eta}}",
+      "connecting": "連線中…",
+      "downloadDone": "下載完成。您的入門聲音已準備就緒。",
+      "downloadFailed": "下載失敗",
+      "folderHint": "模型儲存在 {{path}}。日誌位於「設定 → 伺服器日誌」。",
+      "continueWhileDownloading": "下載期間可以繼續下一步。"
+    },
+    "privacy": {
+      "title": "您的聲音只留在這台電腦上",
+      "local": "文字、錄音和聲音都在這台電腦上處理與儲存，不會上傳任何內容。",
+      "network": "Voicebox 僅在下載您選擇的模型，以及在桌面應用程式中檢查更新時連上網路。",
+      "noAccount": "無須建立帳戶，也沒有需要關閉的使用情況追蹤。"
+    },
+    "try": {
+      "title": "打聲招呼",
+      "description": "您的入門聲音會朗讀一句簡短的歡迎詞。",
+      "waitingDownload": "正在等待聲音下載完成…",
+      "preparing": "正在準備聲音…",
+      "generating": "朗讀中…",
+      "renderedIn": "生成用時 {{seconds}} 秒",
+      "play": "再次播放",
+      "failed": "沒有成功：{{error}}",
+      "noVoice": "還沒有入門聲音。返回上一步選擇一個，或開啟 Voicebox 稍後再下載。",
+      "sttTitle": "口述檢查",
+      "sttAction": "重播範例",
+      "sttRunning": "轉錄中…",
+      "sttResult": "辨識結果：「{{text}}」"
     }
   }
 }

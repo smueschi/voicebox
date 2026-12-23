@@ -1,14 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { useToast } from '@/components/ui/use-toast';
-import { apiClient } from '@/lib/api/client';
 import type { EffectConfig } from '@/lib/api/types';
 import { engineSupportsInstruct } from '@/lib/constants/engines';
 import { LANGUAGE_CODES, type LanguageCode } from '@/lib/constants/languages';
 import { useGeneration } from '@/lib/hooks/useGeneration';
-import { useModelDownloadToast } from '@/lib/hooks/useModelDownloadToast';
+import { READINESS_QUERY_KEY } from '@/lib/hooks/useReadiness';
 import { useGenerationSettings } from '@/lib/hooks/useSettings';
 import { useGenerationStore } from '@/stores/generationStore';
 import { useUIStore } from '@/stores/uiStore';
@@ -53,14 +52,8 @@ export function useGenerationForm(options: UseGenerationFormOptions = {}) {
   const crossfadeMs = genSettings?.crossfade_ms ?? 50;
   const normalizeAudio = genSettings?.normalize_audio ?? true;
   const selectedEngine = useUIStore((state) => state.selectedEngine);
-  const [downloadingModelName, setDownloadingModelName] = useState<string | null>(null);
-  const [downloadingDisplayName, setDownloadingDisplayName] = useState<string | null>(null);
-
-  useModelDownloadToast({
-    modelName: downloadingModelName || '',
-    displayName: downloadingDisplayName || '',
-    enabled: !!downloadingModelName,
-  });
+  const selectedModelSize = useUIStore((state) => state.selectedModelSize);
+  const queryClient = useQueryClient();
 
   const form = useForm<GenerationFormValues>({
     resolver: zodResolver(generationSchema),
@@ -68,7 +61,7 @@ export function useGenerationForm(options: UseGenerationFormOptions = {}) {
       text: '',
       language: 'en',
       seed: undefined,
-      modelSize: '1.7B',
+      modelSize: selectedModelSize ?? '1.7B',
       instruct: '',
       engine: (selectedEngine as GenerationFormValues['engine']) || 'qwen',
       personality: false,
@@ -91,68 +84,6 @@ export function useGenerationForm(options: UseGenerationFormOptions = {}) {
 
     try {
       const engine = data.engine || 'qwen';
-      const modelName =
-        engine === 'luxtts'
-          ? 'luxtts'
-          : engine === 'chatterbox'
-            ? 'chatterbox-tts'
-            : engine === 'chatterbox_turbo'
-              ? 'chatterbox-turbo'
-              : engine === 'tada'
-                ? data.modelSize === '3B'
-                  ? 'tada-3b-ml'
-                  : 'tada-1b'
-                : engine === 'kokoro'
-                  ? 'kokoro'
-                  : engine === 'qwen_voice_design'
-                    ? 'qwen-voice-design-1.7B'
-                    : engine === 'omnivoice'
-                      ? 'omnivoice'
-                      : engine === 'qwen_custom_voice'
-                        ? `qwen-custom-voice-${data.modelSize}`
-                        : engine === 'qwen_cpp'
-                          ? `qwen-cpp-${data.modelSize}`
-                          : `qwen-tts-${data.modelSize}`;
-      const displayName =
-        engine === 'luxtts'
-          ? 'LuxTTS'
-          : engine === 'chatterbox'
-            ? 'Chatterbox TTS'
-            : engine === 'chatterbox_turbo'
-              ? 'Chatterbox Turbo'
-              : engine === 'tada'
-                ? data.modelSize === '3B'
-                  ? 'TADA 3B Multilingual'
-                  : 'TADA 1B'
-                : engine === 'kokoro'
-                  ? 'Kokoro 82M'
-                  : engine === 'qwen_voice_design'
-                    ? 'Qwen VoiceDesign 1.7B'
-                    : engine === 'omnivoice'
-                      ? 'OmniVoice'
-                      : engine === 'qwen_custom_voice'
-                        ? data.modelSize === '1.7B'
-                          ? 'Qwen CustomVoice 1.7B'
-                          : 'Qwen CustomVoice 0.6B'
-                        : engine === 'qwen_cpp'
-                          ? `Qwen TTS ${data.modelSize} (GPU)`
-                          : data.modelSize === '1.7B'
-                            ? 'Qwen TTS 1.7B'
-                            : 'Qwen TTS 0.6B';
-
-      // Check if model needs downloading
-      try {
-        const modelStatus = await apiClient.getModelStatus();
-        const model = modelStatus.models.find((m) => m.model_name === modelName);
-
-        if (model && !model.downloaded) {
-          setDownloadingModelName(modelName);
-          setDownloadingDisplayName(displayName);
-        }
-      } catch (error) {
-        console.error('Failed to check model status:', error);
-      }
-
       const hasModelSizes =
         engine === 'qwen' || engine === 'qwen_cpp' || engine === 'qwen_custom_voice' || engine === 'tada';
       const supportsInstruct = engineSupportsInstruct(engine);
@@ -171,6 +102,8 @@ export function useGenerationForm(options: UseGenerationFormOptions = {}) {
         crossfade_ms: crossfadeMs,
         normalize: normalizeAudio,
         effects_chain: effectsChain?.length ? effectsChain : undefined,
+        // A missing model shows the readiness banner; it is never fetched silently.
+        require_downloaded: true,
       });
 
       // Track this generation for SSE status updates
@@ -188,14 +121,12 @@ export function useGenerationForm(options: UseGenerationFormOptions = {}) {
       });
       options.onSuccess?.(result.id);
     } catch (error) {
+      queryClient.invalidateQueries({ queryKey: READINESS_QUERY_KEY });
       toast({
         title: 'Generation failed',
         description: error instanceof Error ? error.message : 'Failed to generate audio',
         variant: 'destructive',
       });
-    } finally {
-      setDownloadingModelName(null);
-      setDownloadingDisplayName(null);
     }
   }
 

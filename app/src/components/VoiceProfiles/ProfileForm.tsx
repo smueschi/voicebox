@@ -59,7 +59,14 @@ import {
 } from '@/lib/hooks/useProfiles';
 import { useSystemAudioCapture } from '@/lib/hooks/useSystemAudioCapture';
 import { useTranscription } from '@/lib/hooks/useTranscription';
-import { convertToWav, formatAudioDuration, getAudioDuration } from '@/lib/utils/audio';
+import { useUnavailableEngines } from '@/lib/hooks/useUnavailableEngines';
+import { convertToWav, getAudioDuration } from '@/lib/utils/audio';
+import {
+  formatClipSeconds,
+  isReferenceAudioTooLong,
+  MAX_REFERENCE_AUDIO_SECONDS,
+  REFERENCE_AUDIO_RECORDING_LIMIT_SECONDS,
+} from '@/lib/utils/referenceAudio';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useServerStore } from '@/stores/serverStore';
 import { type ProfileFormDraft, useUIStore } from '@/stores/uiStore';
@@ -70,7 +77,6 @@ import { ClipPicker } from './ClipPicker';
 import { ReadAloudPrompt } from './ReadAloudPrompt';
 import { SampleList } from './SampleList';
 
-const MAX_AUDIO_DURATION_SECONDS = 30;
 const MAX_DESIGN_PROMPT_LENGTH = 500;
 /** Engines that can't be a default for a sample-based (cloned) profile. */
 const PRESET_ONLY_ENGINES = new Set(['kokoro', 'qwen_custom_voice', 'qwen_voice_design']);
@@ -157,7 +163,7 @@ function base64ToFile(base64: string, fileName: string, fileType: string): File 
 }
 
 export function ProfileForm() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const platform = usePlatform();
   const open = useUIStore((state) => state.profileDialogOpen);
   const setOpen = useUIStore((state) => state.setProfileDialogOpen);
@@ -229,7 +235,7 @@ export function ProfileForm() {
         .then((duration) => {
           if (cancelled) return;
           setAudioDuration(duration);
-          if (duration > MAX_AUDIO_DURATION_SECONDS) {
+          if (isReferenceAudioTooLong(duration)) {
             // Too long to use whole: offer the clip picker instead of an error.
             setLongSourceFile(selectedFile);
           } else if (!clipFilesRef.current.has(selectedFile)) {
@@ -281,7 +287,7 @@ export function ProfileForm() {
       setLongSourceFile(null);
       form.clearErrors('sampleFile');
     }
-  }, [selectedFile, form, t]);
+  }, [selectedFile, form, t, i18n.language]);
 
   function handleClipChosen(clip: File) {
     clipFilesRef.current.add(clip);
@@ -299,7 +305,7 @@ export function ProfileForm() {
     stopRecording,
     cancelRecording,
   } = useAudioRecording({
-    maxDurationSeconds: 29,
+    maxDurationSeconds: REFERENCE_AUDIO_RECORDING_LIMIT_SECONDS,
     onRecordingComplete: (blob, recordedDuration) => {
       const file = new File([blob], `recording-${Date.now()}.webm`, {
         type: blob.type || 'audio/webm',
@@ -325,7 +331,7 @@ export function ProfileForm() {
     stopRecording: stopSystemRecording,
     cancelRecording: cancelSystemRecording,
   } = useSystemAudioCapture({
-    maxDurationSeconds: 29,
+    maxDurationSeconds: REFERENCE_AUDIO_RECORDING_LIMIT_SECONDS,
     onRecordingComplete: (blob, recordedDuration) => {
       const file = new File([blob], `system-audio-${Date.now()}.wav`, {
         type: blob.type || 'audio/wav',
@@ -361,6 +367,7 @@ export function ProfileForm() {
   const availableDefaultEngines = DEFAULT_ENGINE_OPTIONS.filter(
     (option) => !isSampleBasedProfile || !PRESET_ONLY_ENGINES.has(option.value),
   );
+  const unavailableEngines = useUnavailableEngines();
 
   // Show recording errors
   useEffect(() => {
@@ -411,6 +418,7 @@ export function ProfileForm() {
       setProfileEffectsChain(editingProfile.effects_chain ?? []);
       setEffectsDirty(false);
       setDefaultEngine(editingProfile.default_engine ?? '');
+      setDesignPrompt(editingProfile.design_prompt ?? '');
     } else if (profileFormDraft && open) {
       // Restore from draft when opening in create mode
       form.reset({
@@ -454,6 +462,7 @@ export function ProfileForm() {
       setSampleMode('record');
       setAvatarPreview(null);
       setEngineTouched(false);
+      setDesignPrompt('');
     }
   }, [editingProfile, profileFormDraft, open, form]);
 
@@ -573,6 +582,17 @@ export function ProfileForm() {
   async function onSubmit(data: ProfileFormValues) {
     try {
       if (editingProfileId) {
+        const isDesigned = editingProfile?.voice_type === 'designed';
+        const trimmedDesign = designPrompt.trim();
+        if (isDesigned && !trimmedDesign) {
+          toast({
+            title: t('profileForm.toast.noDesignPrompt'),
+            description: t('profileForm.toast.noDesignPromptDescription'),
+            variant: 'destructive',
+          });
+          return;
+        }
+
         // Editing: update profile
         await updateProfile.mutateAsync({
           profileId: editingProfileId,
@@ -582,6 +602,7 @@ export function ProfileForm() {
             language: data.language,
             default_engine: defaultEngine || undefined,
             personality: data.personality?.trim() ? data.personality.trim() : undefined,
+            ...(isDesigned && { design_prompt: trimmedDesign }),
           },
         });
 
@@ -751,19 +772,19 @@ export function ProfileForm() {
 
         try {
           const duration = await getAudioDuration(sampleFile);
-          if (duration > MAX_AUDIO_DURATION_SECONDS) {
+          if (isReferenceAudioTooLong(duration)) {
             form.setError('sampleFile', {
               type: 'manual',
               message: t('profileForm.validation.audioTooLong', {
-                duration: formatAudioDuration(duration),
-                max: formatAudioDuration(MAX_AUDIO_DURATION_SECONDS),
+                duration: formatClipSeconds(duration, i18n.language),
+                max: formatClipSeconds(MAX_REFERENCE_AUDIO_SECONDS, i18n.language),
               }),
             });
             toast({
               title: t('profileForm.toast.invalidAudio'),
               description: t('profileForm.toast.invalidAudioDescription', {
-                duration: formatAudioDuration(duration),
-                max: formatAudioDuration(MAX_AUDIO_DURATION_SECONDS),
+                duration: formatClipSeconds(duration, i18n.language),
+                max: formatClipSeconds(MAX_REFERENCE_AUDIO_SECONDS, i18n.language),
               }),
               variant: 'destructive',
             });
@@ -1162,7 +1183,7 @@ export function ProfileForm() {
                                     isTranscribing={transcribe.isPending}
                                     isDisabled={
                                       audioDuration !== null &&
-                                      audioDuration > MAX_AUDIO_DURATION_SECONDS
+                                      isReferenceAudioTooLong(audioDuration)
                                     }
                                     fieldName={name}
                                   />
@@ -1295,7 +1316,17 @@ export function ProfileForm() {
                           <div className="text-sm font-medium text-muted-foreground">
                             {t('profileForm.design.badge')}
                           </div>
-                          <p className="text-sm leading-relaxed">{editingProfile.design_prompt}</p>
+                          <Textarea
+                            value={designPrompt}
+                            onChange={(e) => setDesignPrompt(e.target.value)}
+                            placeholder={t('profileForm.design.placeholder')}
+                            maxLength={MAX_DESIGN_PROMPT_LENGTH}
+                            rows={6}
+                            className="resize-none"
+                          />
+                          <p className="text-xs text-muted-foreground tabular-nums text-right">
+                            {designPrompt.length}/{MAX_DESIGN_PROMPT_LENGTH}
+                          </p>
                           <Badge variant="secondary" className="text-xs">
                             {editingProfile.default_engine}
                           </Badge>
@@ -1466,13 +1497,17 @@ export function ProfileForm() {
                           {t('profileForm.fields.noPreference')}
                         </SelectItem>
                         {availableDefaultEngines.map((option) => {
+                          const unavailableReason = unavailableEngines.get(option.value);
                           const speaks = engineSupportsLanguage(option.value, watchedLanguage);
                           return (
                             <SelectItem
                               key={option.value}
                               value={option.value}
                               // Keep a saved engine selectable so it still shows.
-                              disabled={!speaks && option.value !== defaultEngine}
+                              disabled={
+                                unavailableReason !== undefined ||
+                                (!speaks && option.value !== defaultEngine)
+                              }
                               description={engineBestFor(option.value)}
                             >
                               {option.label}
@@ -1480,6 +1515,11 @@ export function ProfileForm() {
                                 ` · ${t('profileForm.fields.engineRecommended')}`}
                               {!speaks &&
                                 ` · ${t('profileForm.fields.engineNoLanguage', { language: languageLabel })}`}
+                              {unavailableReason && (
+                                <span className="block text-xs text-muted-foreground">
+                                  {unavailableReason}
+                                </span>
+                              )}
                             </SelectItem>
                           );
                         })}

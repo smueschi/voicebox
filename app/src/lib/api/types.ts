@@ -89,6 +89,8 @@ export interface GenerationRequest {
   crossfade_ms?: number;
   normalize?: boolean;
   effects_chain?: EffectConfig[];
+  /** Return 409 instead of downloading a missing model. The app always sets it. */
+  require_downloaded?: boolean;
 }
 
 export interface GenerationVersionResponse {
@@ -119,6 +121,10 @@ export interface GenerationResponse {
   created_at: string;
   versions?: GenerationVersionResponse[];
   active_version_id?: string;
+  /** How long the last successful run took, in seconds (includes model loading). */
+  generation_seconds?: number | null;
+  /** Jobs ahead of this one in the generation queue; 0 while running. */
+  queue_position?: number | null;
 }
 
 export interface HistoryQuery {
@@ -270,7 +276,10 @@ export interface GenerationSettings {
   crossfade_ms: number;
   normalize_audio: boolean;
   autoplay_on_generate: boolean;
+  device_preference?: DevicePreference;
 }
+
+export type DevicePreference = 'auto' | 'cpu' | 'cuda' | 'xpu' | 'directml' | 'mps' | 'mlx';
 
 export type GenerationSettingsUpdate = Partial<GenerationSettings>;
 
@@ -296,6 +305,78 @@ export interface HealthResponse {
   backend_variant?: string; // "cpu", "cuda", or "rocm"
   supports_rocm?: boolean; // AMD GPU on Windows or Linux (/dev/kfd) — the ROCm backend is applicable
   cloud_enabled?: boolean; // VOICEBOX_CLOUD_ENABLED on the backend — show the Cloud section
+  accelerator?: AcceleratorReport;
+}
+
+export interface AcceleratorWarning {
+  code: string;
+  message: string;
+}
+
+export interface AcceleratorSelfTest {
+  kind: string;
+  device: string;
+  name?: string | null;
+  status: 'pending' | 'passed' | 'failed';
+  reason_code?: string | null;
+  reason?: string | null;
+  suggested_fix?: string | null;
+  duration_ms?: number | null;
+  details: Record<string, unknown>;
+  warnings: AcceleratorWarning[];
+}
+
+export type CapabilityId = 'speech' | 'dictation' | 'transcription' | 'writing_help';
+export type CapabilityState =
+  | 'ready'
+  | 'not_downloaded'
+  | 'downloading'
+  | 'loading'
+  | 'needs_setup'
+  | 'error';
+
+// One row of GET /system/readiness (schema_version 1).
+export interface CapabilityReadiness {
+  id: CapabilityId;
+  label: string;
+  state: CapabilityState;
+  engine?: string | null;
+  model_name?: string | null;
+  display_name?: string | null;
+  size_mb?: number | null;
+  progress?: number | null;
+  remote: boolean;
+  reason?: string | null;
+  fix?: 'download' | 'retry' | 'choose_another' | null;
+}
+
+export interface ReadinessResponse {
+  schema_version: number;
+  capabilities: CapabilityReadiness[];
+  accelerator: {
+    selected: string;
+    status: string;
+    fallback_to_cpu: boolean;
+    reason?: string | null;
+    suggested_fix?: string | null;
+  };
+}
+
+// GPU self-test outcome from /health and /system/accelerator.
+export interface AcceleratorReport {
+  available: { kind: string; device: string; name?: string | null }[];
+  preference: DevicePreference;
+  preference_source: 'default' | 'settings' | 'env' | 'force_cpu_env';
+  selected: string;
+  selected_name?: string | null;
+  fallback_to_cpu: boolean;
+  status: 'not_run' | 'pending' | 'passed' | 'failed' | 'skipped';
+  reason_code?: string | null;
+  reason?: string | null;
+  suggested_fix?: string | null;
+  warnings: AcceleratorWarning[];
+  self_tests: AcceleratorSelfTest[];
+  checked_at?: string | null;
 }
 
 export interface CudaDownloadProgress {
@@ -355,10 +436,15 @@ export interface ModelStatus {
   model_name: string;
   display_name: string;
   hf_repo_id?: string; // HuggingFace repository ID
+  licence?: string; // Weights licence, e.g. "Apache-2.0"
+  commercial_use?: boolean; // Whether the licence permits commercial use
   downloaded: boolean;
   downloading: boolean; // True if download is in progress
   size_mb?: number;
   loaded: boolean;
+  engine?: string;
+  available?: boolean;
+  unavailable_reason?: string;
 }
 
 export interface HuggingFaceModelInfo {
@@ -626,4 +712,71 @@ export interface QwenCppSettings {
 
 export interface OmniVoiceSettings {
   mode: 'quality' | 'fast';
+}
+
+/* ─── First-run setup ─────────────────────────────────────────────────── */
+
+export type SetupTierId = 'light' | 'balanced' | 'best';
+
+export interface SetupStatus {
+  completed: boolean;
+  outcome: 'finished' | 'skipped' | 'existing_install' | null;
+  completed_at: string | null;
+  starter_tier: SetupTierId | null;
+  starter_profile_id: string | null;
+}
+
+export interface SetupCompleteRequest {
+  skipped: boolean;
+  starter_tier?: SetupTierId;
+  starter_profile_id?: string;
+}
+
+export type SetupProbeId = 'os' | 'ram' | 'disk' | 'cache' | 'accelerator' | 'network';
+
+export interface SetupProbe {
+  id: SetupProbeId;
+  status: 'ok' | 'warn' | 'error';
+  value: string | null;
+  detail: Record<string, unknown>;
+}
+
+export interface SetupTierModel {
+  model_name: string;
+  display_name: string;
+  size_mb: number;
+  licence: string | null;
+  commercial_use: boolean | null;
+  downloaded: boolean;
+}
+
+export interface SetupTier {
+  id: SetupTierId;
+  models: SetupTierModel[];
+  voice: {
+    engine: NonNullable<GenerationRequest['engine']>;
+    voice_id: string;
+    name: string;
+    language: LanguageCode;
+    model_size: GenerationRequest['model_size'] | null;
+  };
+  total_mb: number;
+  remaining_mb: number;
+  ready: boolean;
+  disabled_reason: 'disk' | 'offline' | 'unavailable' | null;
+  unavailable_reason: string | null;
+}
+
+export interface SetupCheck {
+  probes: SetupProbe[];
+  accelerator: string | null;
+  accelerator_name: string | null;
+  accelerator_source: 'self_test' | 'health';
+  ram_total_mb: number | null;
+  disk_free_mb: number | null;
+  cache_dir: string;
+  online: boolean;
+  tiers: SetupTier[];
+  recommended_tier: SetupTierId | null;
+  checked_at: string;
 }

@@ -78,6 +78,12 @@ if getattr(sys, 'frozen', False):
     if os.path.isdir(_espeak_data):
         os.environ.setdefault('ESPEAK_DATA_PATH', _espeak_data)
 
+    # The bundled OpenSSL looks for CA certificates at the build machine's path,
+    # which is missing on most machines, so point it at certifi's bundle.
+    import certifi
+    if 'SSL_CERT_DIR' not in os.environ:
+        os.environ.setdefault('SSL_CERT_FILE', certifi.where())
+
 # Fast path: handle --version before any heavy imports so the Rust
 # version check doesn't block for 30+ seconds loading torch etc.
 if "--version" in sys.argv:
@@ -104,6 +110,9 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     stream=sys.stderr,  # Log to stderr so it's captured by Tauri
 )
+from backend.utils.redact import install_log_redaction
+
+install_log_redaction()
 logger = logging.getLogger(__name__)
 
 # Log startup immediately to confirm binary execution

@@ -55,16 +55,17 @@ import { BOTTOM_SAFE_AREA_PADDING } from '@/lib/constants/ui';
 import {
   useClearFailedGenerations,
   useDeleteGeneration,
-  useDeleteGenerations,
   useExportGeneration,
   useExportGenerationAudio,
   useHistory,
   useImportGeneration,
 } from '@/lib/hooks/useHistory';
 import { cn } from '@/lib/utils/cn';
-import { formatDate, formatDuration, formatEngineName } from '@/lib/utils/format';
+import { formatDate, formatDuration, formatElapsed, formatEngineName } from '@/lib/utils/format';
 import { useGenerationStore } from '@/stores/generationStore';
 import { usePlayerStore } from '@/stores/playerStore';
+
+const isRunning = (g: HistoryResponse) => g.status === 'loading_model' || g.status === 'generating';
 
 export function HistoryTable() {
   const { t } = useTranslation();
@@ -105,11 +106,11 @@ export function HistoryTable() {
 
   const deleteGeneration = useDeleteGeneration();
   const clearFailed = useClearFailedGenerations();
-  const deleteGenerations = useDeleteGenerations();
+  const [clearFailedDialogOpen, setClearFailedDialogOpen] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [deleteSelectedDialogOpen, setDeleteSelectedDialogOpen] = useState(false);
-  const [clearFailedDialogOpen, setClearFailedDialogOpen] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const exportGeneration = useExportGeneration();
   const exportGenerationAudio = useExportGenerationAudio();
   const importGeneration = useImportGeneration();
@@ -147,11 +148,13 @@ export function HistoryTable() {
         // Reset to first page
         setAllHistory(historyData.items);
       } else {
-        // Append new items, avoiding duplicates
+        // Refresh rows already shown (a refetch carries new status and queue
+        // position), then append the new ones
         setAllHistory((prev) => {
+          const fresh = new Map(historyData.items.map((item) => [item.id, item]));
           const existingIds = new Set(prev.map((item) => item.id));
           const newItems = historyData.items.filter((item) => !existingIds.has(item.id));
-          return [...prev, ...newItems];
+          return [...prev.map((item) => fresh.get(item.id) ?? item), ...newItems];
         });
       }
     }
@@ -159,33 +162,28 @@ export function HistoryTable() {
 
   // Reset to page 0 when deletions, imports, or generation completions occur
   const pendingCount = useGenerationStore((state) => state.pendingGenerationIds.size);
+  const pendingGenerationIds = useGenerationStore((state) => state.pendingGenerationIds);
+  // Active rows (running, or just retried or regenerated) can't be bulk-deleted.
+  const isActive = (g: HistoryResponse) => isRunning(g) || pendingGenerationIds.has(g.id);
+
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const next = new Set(
+        [...prev].filter((id) => {
+          const gen = allHistory.find((g) => g.id === id);
+          return !pendingGenerationIds.has(id) && !(gen && isRunning(gen));
+        }),
+      );
+      return next.size === prev.size ? prev : next;
+    });
+  }, [allHistory, pendingGenerationIds]);
   const prevPendingCountRef = useRef(pendingCount);
   useEffect(() => {
-    if (
-      deleteGeneration.isSuccess ||
-      importGeneration.isSuccess ||
-      clearFailed.isSuccess ||
-      deleteGenerations.isSuccess
-    ) {
+    if (deleteGeneration.isSuccess || importGeneration.isSuccess || clearFailed.isSuccess) {
       setPage(0);
       setAllHistory([]);
     }
-  }, [
-    deleteGeneration.isSuccess,
-    importGeneration.isSuccess,
-    clearFailed.isSuccess,
-    deleteGenerations.isSuccess,
-  ]);
-
-  // Drop selected ids that are no longer in the list (deleted elsewhere, reloaded)
-  useEffect(() => {
-    setSelectedIds((prev) => {
-      if (prev.size === 0) return prev;
-      const present = new Set(allHistory.map((g) => g.id));
-      const next = new Set([...prev].filter((id) => present.has(id)));
-      return next.size === prev.size ? prev : next;
-    });
-  }, [allHistory]);
+  }, [deleteGeneration.isSuccess, importGeneration.isSuccess, clearFailed.isSuccess]);
 
   useEffect(() => {
     // A generation finished (pending count decreased) — scroll back to show it
@@ -294,6 +292,51 @@ export function HistoryTable() {
     }
   };
 
+  const toggleSelected = (generationId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(generationId)) {
+        next.delete(generationId);
+      } else {
+        next.add(generationId);
+      }
+      return next;
+    });
+  };
+
+  const exitSelectMode = () => {
+    setSelectMode(false);
+    setSelectedIds(new Set());
+  };
+
+  const handleBulkDeleteConfirm = async () => {
+    setBulkDeleting(true);
+    const idsToDelete = allHistory
+      .filter((g) => selectedIds.has(g.id) && !isActive(g))
+      .map((g) => g.id);
+    const deletedIds = new Set<string>();
+    for (const id of idsToDelete) {
+      try {
+        await apiClient.deleteGeneration(id);
+        deletedIds.add(id);
+      } catch (error) {
+        console.error('Failed to delete generation', id, error);
+      }
+    }
+    const failed = idsToDelete.length - deletedIds.size;
+    setBulkDeleting(false);
+    setBulkDeleteOpen(false);
+    exitSelectMode();
+    setAllHistory((prev) => prev.filter((g) => !deletedIds.has(g.id)));
+    setPage(0);
+    await queryClient.invalidateQueries({ queryKey: ['history'] });
+    toast({
+      title: t('history.bulkDelete.deleted', { count: deletedIds.size }),
+      description: failed > 0 ? t('history.bulkDelete.someFailed', { count: failed }) : undefined,
+      variant: failed > 0 ? 'destructive' : undefined,
+    });
+  };
+
   const handleRetry = async (generationId: string) => {
     try {
       const result = await apiClient.retryGeneration(generationId);
@@ -362,8 +405,8 @@ export function HistoryTable() {
       if (currentAudioId === effectsTargetId) {
         const gen = allHistory.find((g) => g.id === effectsTargetId);
         if (gen) {
-          // Load the new version without starting it.
           const versionUrl = apiClient.getVersionAudioUrl(newVersion.id);
+          // Load the new version without starting it.
           setAudio(
             versionUrl,
             effectsTargetId,
@@ -445,46 +488,8 @@ export function HistoryTable() {
   const history = allHistory;
   const hasMore = allHistory.length < total;
   const failedCount = history.filter((g) => g.status === 'failed').length;
-  const isSelectable = (g: HistoryResponse) =>
-    g.status !== 'loading_model' && g.status !== 'generating';
-  const selectableIds = history.filter(isSelectable).map((g) => g.id);
-  const selectedCount = selectedIds.size;
-  const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.has(id));
-
-  const toggleSelected = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const exitSelectMode = () => {
-    setSelectMode(false);
-    setSelectedIds(new Set());
-  };
-
-  const handleDeleteSelectedConfirm = () => {
-    const ids = [...selectedIds];
-    deleteGenerations.mutate(ids, {
-      onSuccess: (data) => {
-        setDeleteSelectedDialogOpen(false);
-        exitSelectMode();
-        toast({
-          title: t('history.selection.deletedToast', { count: data.deleted }),
-        });
-      },
-      onError: (error) => {
-        setDeleteSelectedDialogOpen(false);
-        toast({
-          title: t('history.selection.deleteFailed'),
-          description: error instanceof Error ? error.message : 'Unknown error',
-          variant: 'destructive',
-        });
-      },
-    });
-  };
+  const selectAllShown = () =>
+    setSelectedIds(new Set(history.filter((g) => !isActive(g)).map((g) => g.id)));
 
   const handleClearFailedConfirm = () => {
     clearFailed.mutate(undefined, {
@@ -514,29 +519,31 @@ export function HistoryTable() {
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 pb-2 min-h-9">
-            {selectMode ? (
-              <>
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    checked={allSelected}
-                    disabled={selectableIds.length === 0}
-                    onCheckedChange={(checked) =>
-                      setSelectedIds(checked ? new Set(selectableIds) : new Set())
-                    }
-                    aria-label={t('history.selection.selectAll')}
-                  />
-                  <span className="text-xs text-muted-foreground">
-                    {t('history.selection.count', { count: selectedCount })}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1">
+          <div className="flex items-center justify-between gap-2 px-1 pb-2">
+            <span className="text-xs text-muted-foreground">
+              {selectMode
+                ? t('history.selection.selected', { count: selectedIds.size })
+                : failedCount > 0
+                  ? `${failedCount} failed ${failedCount === 1 ? 'generation' : 'generations'}`
+                  : null}
+            </span>
+            <div className="flex items-center gap-1">
+              {selectMode ? (
+                <>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 text-xs text-destructive hover:text-destructive"
-                    onClick={() => setDeleteSelectedDialogOpen(true)}
-                    disabled={selectedCount === 0 || deleteGenerations.isPending}
+                    className="h-7 text-xs text-muted-foreground"
+                    onClick={selectAllShown}
+                  >
+                    {t('history.selection.selectAllShown')}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs text-destructive"
+                    onClick={() => setBulkDeleteOpen(true)}
+                    disabled={selectedIds.size === 0 || bulkDeleting}
                   >
                     <Trash2 className="h-3 w-3 mr-1.5" />
                     {t('history.selection.deleteSelected')}
@@ -549,24 +556,10 @@ export function HistoryTable() {
                   >
                     {t('history.selection.done')}
                   </Button>
-                </div>
-              </>
-            ) : (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs text-muted-foreground"
-                  onClick={() => setSelectMode(true)}
-                >
-                  <ListChecks className="h-3 w-3 mr-1.5" />
-                  {t('history.selection.select')}
-                </Button>
-                {failedCount > 0 && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">
-                      {failedCount} failed {failedCount === 1 ? 'generation' : 'generations'}
-                    </span>
+                </>
+              ) : (
+                <>
+                  {failedCount > 0 && (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -577,10 +570,19 @@ export function HistoryTable() {
                       <Trash2 className="h-3 w-3 mr-1.5" />
                       {clearFailed.isPending ? 'Clearing...' : 'Clear failed'}
                     </Button>
-                  </div>
-                )}
-              </>
-            )}
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs text-muted-foreground"
+                    onClick={() => setSelectMode(true)}
+                  >
+                    <ListChecks className="h-3 w-3 mr-1.5" />
+                    {t('history.selection.select')}
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
           {isScrolled && (
             <div className="absolute top-0 left-0 right-0 h-16 bg-gradient-to-b from-background to-transparent z-10 pointer-events-none" />
@@ -594,54 +596,58 @@ export function HistoryTable() {
           >
             {history.map((gen) => {
               const isCurrentlyPlaying = currentAudioId === gen.id && isPlaying;
-              const isInProgress = gen.status === 'loading_model' || gen.status === 'generating';
+              const isInProgress = isRunning(gen);
+              const isSelected = selectedIds.has(gen.id);
+              const isSelectable = selectMode && !isActive(gen);
               const isGenerating = isInProgress;
+              const isQueued = isInProgress && (gen.queue_position ?? 0) > 0;
               const isFailed = gen.status === 'failed';
               const isPlayable = !isGenerating && !isFailed;
               const hasVersions = gen.versions && gen.versions.length > 1;
               const isVersionsExpanded = expandedVersionsId === gen.id;
               const isCancelling =
                 cancelGeneration.isPending && cancelGeneration.variables === gen.id;
-              const canSelect = selectMode && isSelectable(gen);
-              const isSelected = selectedIds.has(gen.id);
-              const rowClickable = selectMode ? canSelect : isPlayable;
               return (
                 <div
                   key={gen.id}
                   className={cn(
                     'border rounded-md bg-card transition-colors text-left w-full',
                     isCurrentlyPlaying && 'bg-muted/70',
-                    selectMode && isSelected && 'border-accent ring-1 ring-accent',
+                    isSelected && 'border-accent',
                   )}
                 >
                   {/* Main row */}
                   <div
-                    role={rowClickable ? 'button' : undefined}
-                    tabIndex={rowClickable ? 0 : undefined}
-                    aria-pressed={selectMode && canSelect ? isSelected : undefined}
+                    role={isPlayable || isSelectable ? 'button' : undefined}
+                    tabIndex={isPlayable || isSelectable ? 0 : undefined}
                     className={cn(
                       'flex items-stretch gap-4 h-26 p-3 outline-none',
-                      rowClickable && 'hover:bg-muted/70 cursor-pointer rounded-md',
+                      (isPlayable || isSelectable) && 'hover:bg-muted/70 cursor-pointer rounded-md',
                       isVersionsExpanded && 'rounded-b-none',
                     )}
+                    aria-pressed={isSelectable ? isSelected : undefined}
                     aria-label={
-                      selectMode && canSelect
-                        ? t('history.selection.rowLabel', { name: gen.profile_name })
+                      isSelectable
+                        ? t(
+                            isSelected
+                              ? 'history.selection.rowLabelSelected'
+                              : 'history.selection.rowLabelUnselected',
+                            { name: gen.profile_name, date: formatDate(gen.created_at) },
+                          )
                         : isGenerating
-                        ? `Generating speech for ${gen.profile_name}...`
-                        : isFailed
-                          ? `Generation failed for ${gen.profile_name}`
-                          : isCurrentlyPlaying
-                            ? `Sample from ${gen.profile_name}, ${formatDuration(gen.duration ?? 0)}, ${formatDate(gen.created_at)}. Playing. Press Enter to restart.`
-                            : `Sample from ${gen.profile_name}, ${formatDuration(gen.duration ?? 0)}, ${formatDate(gen.created_at)}. Press Enter to play.`
+                          ? `Generating speech for ${gen.profile_name}...`
+                          : isFailed
+                            ? `Generation failed for ${gen.profile_name}`
+                            : isCurrentlyPlaying
+                              ? `Sample from ${gen.profile_name}, ${formatDuration(gen.duration ?? 0)}, ${formatDate(gen.created_at)}. Playing. Press Enter to restart.`
+                              : `Sample from ${gen.profile_name}, ${formatDuration(gen.duration ?? 0)}, ${formatDate(gen.created_at)}. Press Enter to play.`
                     }
                     onMouseDown={(e) => {
                       if (selectMode) {
-                        if (!canSelect) return;
+                        // Buttons (the checkbox included) and the transcript handle their own clicks.
                         const target = e.target as HTMLElement;
-                        if (target.closest('button')) return;
-                        e.preventDefault();
-                        toggleSelected(gen.id);
+                        if (target.closest('button') || target.closest('textarea')) return;
+                        if (isSelectable) toggleSelected(gen.id);
                         return;
                       }
                       if (!isPlayable) return;
@@ -652,13 +658,21 @@ export function HistoryTable() {
                       handlePlay(gen.id, gen.text, gen.profile_id);
                     }}
                     onKeyDown={(e) => {
-                      if (!rowClickable) return;
+                      if (selectMode) {
+                        const target = e.target as HTMLElement;
+                        if (target.closest('textarea') || target.closest('button')) return;
+                        if (isSelectable && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          toggleSelected(gen.id);
+                        }
+                        return;
+                      }
+                      if (!isPlayable) return;
                       const target = e.target as HTMLElement;
                       if (target.closest('textarea') || target.closest('button')) return;
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        if (selectMode) toggleSelected(gen.id);
-                        else handlePlay(gen.id, gen.text, gen.profile_id);
+                        handlePlay(gen.id, gen.text, gen.profile_id);
                       }
                     }}
                   >
@@ -666,16 +680,26 @@ export function HistoryTable() {
                       <div className="flex items-center shrink-0">
                         <Checkbox
                           checked={isSelected}
-                          disabled={!canSelect}
+                          disabled={!isSelectable}
                           onCheckedChange={() => toggleSelected(gen.id)}
-                          aria-label={t('history.selection.rowLabel', { name: gen.profile_name })}
+                          aria-label={t('history.selection.checkboxLabel', {
+                            name: gen.profile_name,
+                            date: formatDate(gen.created_at),
+                          })}
                         />
                       </div>
                     )}
+
                     {/* Status icon */}
                     <div className="flex items-center shrink-0 w-10 justify-center overflow-hidden">
                       <AudioBars
-                        mode={isGenerating ? 'generating' : isCurrentlyPlaying ? 'playing' : 'idle'}
+                        mode={
+                          isGenerating && !isQueued
+                            ? 'generating'
+                            : isCurrentlyPlaying
+                              ? 'playing'
+                              : 'idle'
+                        }
                       />
                     </div>
 
@@ -700,10 +724,22 @@ export function HistoryTable() {
                       <div className="text-xs text-muted-foreground">
                         {isInProgress ? (
                           <span className="text-accent">
-                            {gen.status === 'loading_model' ? 'Loading model...' : 'Generating...'}
+                            {gen.status === 'loading_model'
+                              ? 'Loading model...'
+                              : isQueued
+                                ? t('history.queued', { count: gen.queue_position ?? 0 })
+                                : 'Generating...'}
                           </span>
                         ) : (
-                          formatDate(gen.created_at)
+                          <>
+                            {formatDate(gen.created_at)}
+                            {gen.generation_seconds != null && (
+                              <span title={t('history.tookHint')}>
+                                {' · '}
+                                {t('history.took', { time: formatElapsed(gen.generation_seconds) })}
+                              </span>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>
@@ -970,26 +1006,25 @@ export function HistoryTable() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={deleteSelectedDialogOpen} onOpenChange={setDeleteSelectedDialogOpen}>
+      <Dialog
+        open={bulkDeleteOpen}
+        onOpenChange={(open) => !bulkDeleting && setBulkDeleteOpen(open)}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('history.selection.dialogTitle', { count: selectedCount })}</DialogTitle>
-            <DialogDescription>
-              {t('history.selection.dialogBody', { count: selectedCount })}
-            </DialogDescription>
+            <DialogTitle>{t('history.bulkDelete.title', { count: selectedIds.size })}</DialogTitle>
+            <DialogDescription>{t('history.bulkDelete.body')}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteSelectedDialogOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setBulkDeleteOpen(false)}
+              disabled={bulkDeleting}
+            >
               {t('common.cancel')}
             </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDeleteSelectedConfirm}
-              disabled={deleteGenerations.isPending}
-            >
-              {deleteGenerations.isPending
-                ? t('history.deleteDialog.deleting')
-                : t('common.delete')}
+            <Button variant="destructive" onClick={handleBulkDeleteConfirm} disabled={bulkDeleting}>
+              {bulkDeleting ? t('history.deleteDialog.deleting') : t('common.delete')}
             </Button>
           </DialogFooter>
         </DialogContent>

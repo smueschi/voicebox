@@ -3,13 +3,15 @@ Pydantic models for request/response validation.
 """
 
 from pydantic import BaseModel, Field, model_validator
-from typing import Any, Optional, List
+from typing import Any, Literal, Optional, List
 from datetime import datetime
 
 from .utils.capture_chords import (
     default_push_to_talk_chord,
     default_toggle_to_talk_chord,
 )
+
+GenerationSource = Literal["mcp", "rest", "manual", "import", "personality_speak"]
 
 
 class VoiceProfileCreate(BaseModel):
@@ -97,6 +99,13 @@ class GenerationRequest(BaseModel):
         default=50, ge=0, le=500, description="Crossfade duration in ms between chunks (0 for hard cut)"
     )
     normalize: bool = Field(default=True, description="Normalize output audio volume")
+    require_downloaded: bool = Field(
+        default=False,
+        description=(
+            "Return 409 instead of downloading when the model isn't on disk. "
+            "The app sets this so a missing model is shown, never fetched silently."
+        ),
+    )
     effects_chain: Optional[List["EffectConfig"]] = Field(
         None, description="Effects chain to apply after generation (overrides profile default)"
     )
@@ -118,7 +127,7 @@ class GenerationResponse(BaseModel):
     status: str = "completed"
     error: Optional[str] = None
     is_favorited: bool = False
-    source: str = "manual"
+    source: GenerationSource = "manual"
     created_at: datetime
     versions: Optional[List["GenerationVersionResponse"]] = None
     active_version_id: Optional[str] = None
@@ -156,15 +165,13 @@ class HistoryResponse(BaseModel):
     created_at: datetime
     versions: Optional[List["GenerationVersionResponse"]] = None
     active_version_id: Optional[str] = None
+    # How long the last successful run took, in seconds.
+    generation_seconds: Optional[float] = None
+    # Jobs ahead of this one in the generation queue; 0 while running.
+    queue_position: Optional[int] = None
 
     class Config:
         from_attributes = True
-
-
-class DeleteGenerationsRequest(BaseModel):
-    """IDs of the generations to delete in one go."""
-
-    ids: List[str] = Field(..., max_length=1000)
 
 
 class HistoryListResponse(BaseModel):
@@ -177,7 +184,7 @@ class HistoryListResponse(BaseModel):
 class TranscriptionRequest(BaseModel):
     """Request model for audio transcription."""
 
-    language: Optional[str] = Field(None, pattern="^(en|zh|ja|ko|de|fr|ru|pt|es|it)$")
+    language: Optional[str] = Field(None, pattern="^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sv|sw|tr|fil)$")
     model: Optional[str] = Field(None, pattern="^(base|small|medium|large|turbo)$")
 
 
@@ -248,7 +255,7 @@ class CaptureRetranscribeRequest(BaseModel):
     """Request to re-run STT on a capture's audio with a different model."""
 
     model: Optional[str] = Field(None, pattern="^(base|small|medium|large|turbo)$")
-    language: Optional[str] = Field(None, pattern="^(en|zh|ja|ko|de|fr|ru|pt|es|it)$")
+    language: Optional[str] = Field(None, pattern="^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sv|sw|tr|fil)$")
 
 
 class CaptureSettingsResponse(BaseModel):
@@ -334,6 +341,7 @@ class GenerationSettingsResponse(BaseModel):
     crossfade_ms: int = Field(default=50, ge=0, le=500)
     normalize_audio: bool = True
     autoplay_on_generate: bool = False
+    device_preference: str = "auto"
 
     class Config:
         from_attributes = True
@@ -346,6 +354,7 @@ class GenerationSettingsUpdate(BaseModel):
     crossfade_ms: Optional[int] = Field(default=None, ge=0, le=500)
     normalize_audio: Optional[bool] = None
     autoplay_on_generate: Optional[bool] = None
+    device_preference: Optional[str] = Field(default=None, pattern="^(auto|cpu|cuda|xpu|directml|mps|mlx)$")
 
 
 class TextPrepSettings(BaseModel):
@@ -570,6 +579,82 @@ class HealthResponse(BaseModel):
     supports_rocm: bool = False  # AMD GPU on Windows or Linux (/dev/kfd) — ROCm backend applicable
     gpu_compatibility_warning: Optional[str] = None  # Warning if GPU arch unsupported
     cloud_enabled: bool = False  # VOICEBOX_CLOUD_ENABLED — the app shows the Cloud section only when true
+    accelerator: Optional["AcceleratorReport"] = None  # GPU self-test result, see services/accelerator
+
+
+class AcceleratorWarning(BaseModel):
+    code: str
+    message: str
+
+
+class AcceleratorDevice(BaseModel):
+    kind: str  # cuda | rocm | xpu | directml | mps | mlx
+    device: str  # the device id the self-test gates
+    name: Optional[str] = None
+
+
+class AcceleratorSelfTest(BaseModel):
+    kind: str
+    device: str
+    name: Optional[str] = None
+    status: str  # pending | passed | failed
+    reason_code: Optional[str] = None
+    reason: Optional[str] = None
+    suggested_fix: Optional[str] = None
+    duration_ms: Optional[float] = None
+    details: dict = Field(default_factory=dict)
+    warnings: List[AcceleratorWarning] = Field(default_factory=list)
+
+
+class AcceleratorReport(BaseModel):
+    """GPU self-test outcome: what exists, what was picked, and why."""
+
+    available: List[AcceleratorDevice] = Field(default_factory=list)
+    preference: str = "auto"
+    preference_source: str = "default"  # default | settings | env | force_cpu_env
+    selected: str = "cpu"
+    selected_name: Optional[str] = None
+    fallback_to_cpu: bool = False
+    status: str  # not_run | pending | passed | failed | skipped
+    reason_code: Optional[str] = None
+    reason: Optional[str] = None
+    suggested_fix: Optional[str] = None
+    warnings: List[AcceleratorWarning] = Field(default_factory=list)
+    self_tests: List[AcceleratorSelfTest] = Field(default_factory=list)
+    checked_at: Optional[str] = None
+
+
+class CapabilityReadiness(BaseModel):
+    """One capability's readiness. Stable shape: see services/readiness.py."""
+
+    id: Literal["speech", "dictation", "transcription", "writing_help"]
+    label: str
+    state: Literal["ready", "not_downloaded", "downloading", "loading", "needs_setup", "error"]
+    engine: Optional[str] = None
+    model_name: Optional[str] = None  # id for POST /models/download
+    display_name: Optional[str] = None
+    size_mb: Optional[int] = None  # expected download size
+    progress: Optional[float] = None  # 0-100 while downloading, when known
+    remote: bool = False  # served by a custom endpoint, nothing to download
+    reason: Optional[str] = None  # one sentence for banners and disabled buttons
+    fix: Optional[Literal["download", "retry", "choose_another"]] = None
+
+
+class AcceleratorSummary(BaseModel):
+    selected: str
+    status: str
+    fallback_to_cpu: bool = False
+    reason: Optional[str] = None
+    suggested_fix: Optional[str] = None
+
+
+class ReadinessResponse(BaseModel):
+    schema_version: int
+    capabilities: List[CapabilityReadiness]
+    accelerator: AcceleratorSummary
+
+
+HealthResponse.model_rebuild()
 
 
 class DirectoryCheck(BaseModel):
@@ -596,10 +681,15 @@ class ModelStatus(BaseModel):
     model_name: str
     display_name: str
     hf_repo_id: Optional[str] = None  # HuggingFace repository ID
+    licence: Optional[str] = None  # Weights licence, e.g. "Apache-2.0"
+    commercial_use: Optional[bool] = None  # Whether the licence permits commercial use
     downloaded: bool
     downloading: bool = False  # True if download is in progress
     size_mb: Optional[float] = None
     loaded: bool = False
+    engine: Optional[str] = None
+    available: bool = True
+    unavailable_reason: Optional[str] = None
 
 
 class ModelStatusListResponse(BaseModel):
@@ -953,3 +1043,76 @@ class CloudStatusResponse(BaseModel):
     key_prefix: Optional[str] = None
     connected_at: Optional[datetime] = None
     dashboard_url: str
+
+
+class SetupStatusResponse(BaseModel):
+    """First-run setup state: whether the wizard should open on launch."""
+
+    completed: bool
+    outcome: Optional[str] = None  # finished | skipped | existing_install
+    completed_at: Optional[datetime] = None
+    starter_tier: Optional[str] = None
+    starter_profile_id: Optional[str] = None
+
+
+class SetupCompleteRequest(BaseModel):
+    """Mark first-run setup finished or skipped."""
+
+    skipped: bool = False
+    starter_tier: Optional[str] = Field(default=None, pattern="^(light|balanced|best)$")
+    starter_profile_id: Optional[str] = None
+
+
+class SetupProbe(BaseModel):
+    """One row of the setup system check."""
+
+    id: str  # os | ram | disk | cache | accelerator | network
+    status: str  # ok | warn | error
+    value: Optional[str] = None  # short machine-readable summary, shown verbatim
+    detail: dict = Field(default_factory=dict)
+
+
+class SetupTierModel(BaseModel):
+    model_name: str
+    display_name: str
+    size_mb: float
+    licence: Optional[str] = None
+    commercial_use: Optional[bool] = None
+    downloaded: bool = False
+
+
+class SetupTierVoice(BaseModel):
+    engine: str
+    voice_id: str
+    name: str
+    language: str
+    model_size: Optional[str] = None
+
+
+class SetupTier(BaseModel):
+    """A starter-voice tier offered in the setup wizard."""
+
+    id: str  # light | balanced | best
+    models: List[SetupTierModel]
+    voice: SetupTierVoice
+    total_mb: float
+    remaining_mb: float  # what still needs downloading
+    ready: bool  # every model is already cached
+    disabled_reason: Optional[str] = None  # disk | offline | unavailable
+    unavailable_reason: Optional[str] = None
+
+
+class SetupCheckResponse(BaseModel):
+    """System check plus starter tiers sized for this machine."""
+
+    probes: List[SetupProbe]
+    accelerator: Optional[str] = None  # cuda | rocm | mps | mlx | xpu | directml | None (CPU)
+    accelerator_name: Optional[str] = None
+    accelerator_source: str = "health"  # self_test | health
+    ram_total_mb: Optional[float] = None
+    disk_free_mb: Optional[float] = None
+    cache_dir: str
+    online: bool
+    tiers: List[SetupTier]
+    recommended_tier: Optional[str] = None
+    checked_at: datetime

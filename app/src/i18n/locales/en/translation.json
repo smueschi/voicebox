@@ -1,4 +1,40 @@
 {
+  "readiness": {
+    "capability": {
+      "speech": "Speech",
+      "dictation": "Dictation",
+      "transcription": "Transcription",
+      "writing_help": "Writing help"
+    },
+    "state": {
+      "ready": "Ready",
+      "not_downloaded": "Not downloaded",
+      "downloading": "Downloading",
+      "loading": "Loading",
+      "needs_setup": "Needs setup",
+      "error": "Error"
+    },
+    "actions": {
+      "download": "Download",
+      "retry": "Retry",
+      "chooseAnother": "Choose another"
+    },
+    "banner": {
+      "downloading": "{{capability}}: downloading {{model}}…"
+    },
+    "status": {
+      "title": "Engine status",
+      "allReady": "Everything is ready",
+      "needsAttention": "Something needs attention"
+    },
+    "serverDown": {
+      "title": "The Voicebox engine isn't running.",
+      "openLogs": "Open logs"
+    },
+    "dictate": {
+      "needsSetup": "Dictation needs setup. Follow the checklist on this page."
+    }
+  },
   "common": {
     "cancel": "Cancel",
     "save": "Save",
@@ -256,7 +292,7 @@
       "placeholder": "A warm, gravelly older man with a slow Scottish lilt and a hint of amusement.",
       "engineNote": "Uses Qwen VoiceDesign",
       "badge": "Designed Voice",
-      "note": "This profile uses a described voice. The description cannot be changed after creation."
+      "note": "This profile uses a described voice. Editing the description changes how new generations sound."
     },
     "sampleTabs": {
       "upload": "Upload",
@@ -303,7 +339,7 @@
       "referenceRequired": "Reference text is required when adding a sample",
       "sampleRequired": "Audio sample is required",
       "referenceTextRequired": "Reference text is required",
-      "audioTooLong": "Audio is too long ({{duration}}). Maximum duration is {{max}}.",
+      "audioTooLong": "Audio is too long ({{duration}} s). Maximum duration is {{max}} s.",
       "audioFailed": "Failed to validate audio file. Please try a different file."
     },
     "toast": {
@@ -343,7 +379,7 @@
       "referenceTextRequired": "Reference text required",
       "referenceTextRequiredDescription": "Please provide the reference text for the audio sample.",
       "invalidAudio": "Invalid audio file",
-      "invalidAudioDescription": "Audio duration is {{duration}}, but maximum is {{max}}.",
+      "invalidAudioDescription": "Audio duration is {{duration}} s, but maximum is {{max}} s.",
       "validationError": "Validation error",
       "rollbackFailed": "Rollback failed",
       "rollbackFailedDescription": "Created profile could not be removed after sample upload failure.",
@@ -686,6 +722,30 @@
   },
   "history": {
     "empty": "No voice generations, yet…",
+    "took": "took {{time}}",
+    "tookHint": "Time it took to generate, including loading the model",
+    "queued_one": "Queued, {{count}} ahead",
+    "queued_other": "Queued, {{count}} ahead",
+    "selection": {
+      "select": "Select",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "selectAllShown": "Select all shown",
+      "deleteSelected": "Delete selected",
+      "done": "Done",
+      "rowLabelSelected": "{{name}}, {{date}}. Selected. Press Enter to deselect.",
+      "rowLabelUnselected": "{{name}}, {{date}}. Not selected. Press Enter to select.",
+      "checkboxLabel": "Select generation from {{name}}, {{date}}"
+    },
+    "bulkDelete": {
+      "title_one": "Delete {{count}} generation?",
+      "title_other": "Delete {{count}} generations?",
+      "body": "The selected audio is removed permanently. This cannot be undone.",
+      "deleted_one": "Deleted {{count}} generation",
+      "deleted_other": "Deleted {{count}} generations",
+      "someFailed_one": "{{count}} could not be deleted.",
+      "someFailed_other": "{{count}} could not be deleted."
+    },
     "actions": {
       "menu": "Actions",
       "play": "Play",
@@ -700,22 +760,6 @@
       "title": "Delete Generation",
       "body": "Are you sure you want to delete this generation from \"{{name}}\"? This action cannot be undone.",
       "deleting": "Deleting…"
-    },
-    "selection": {
-      "select": "Select",
-      "selectAll": "Select all",
-      "count_one": "{{count}} selected",
-      "count_other": "{{count}} selected",
-      "deleteSelected": "Delete selected",
-      "done": "Done",
-      "rowLabel": "Select generation from {{name}}",
-      "dialogTitle_one": "Delete {{count}} generation?",
-      "dialogTitle_other": "Delete {{count}} generations?",
-      "dialogBody_one": "This deletes the generation and its audio. You can't undo it.",
-      "dialogBody_other": "This deletes the generations and their audio. You can't undo it.",
-      "deletedToast_one": "{{count}} generation deleted",
-      "deletedToast_other": "{{count}} generations deleted",
-      "deleteFailed": "Couldn't delete the generations"
     },
     "clearFailedDialog": {
       "title": "Clear failed generations",
@@ -740,6 +784,9 @@
     }
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "Needs about 6 GB of GPU memory; this GPU has {{gb}} GB"
+    },
     "placeholder": {
       "storyWithEffects": "Generate speech for \"{{name}}\"… (type / for effects)",
       "story": "Generate speech for \"{{name}}\"…",
@@ -750,7 +797,8 @@
     "button": {
       "generate": "Generate speech",
       "generating": "Generating…",
-      "selectFirst": "Select a voice profile first"
+      "selectFirst": "Select a voice profile first",
+      "unsupportedProfile": "This voice profile can't be used with the selected model"
     },
     "instruct": {
       "show": "Show delivery instructions",
@@ -896,6 +944,11 @@
           "profiles": "List voices",
           "history": "Past generations"
         }
+      },
+      "runSetup": {
+        "title": "First-run setup",
+        "description": "Check this computer, pick a starter voice and hear it again.",
+        "action": "Run setup again"
       }
     },
     "generation": {
@@ -1177,6 +1230,12 @@
       "vramUsed": "{{mb}} MB VRAM",
       "noAcceleration": "No GPU acceleration detected",
       "active": "Active",
+      "selfTest": {
+        "passed": "Self-test passed",
+        "failed": "Self-test failed, running on CPU",
+        "pending": "Self-test running…",
+        "skipped": "Self-test skipped"
+      },
       "cuda": {
         "title": "CUDA Backend",
         "activeTitle": "CUDA Backend Active",
@@ -1263,6 +1322,15 @@
     "about": {
       "tagline": "The open-source voice synthesis studio. Clone voices, generate speech, apply effects, and build voice-powered apps — all running locally on your machine.",
       "createdBy": "Created by",
+      "licenseNotice": "Source code: MIT. Installers and server binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+      "legal": {
+        "open": "Licenses and source offer",
+        "title": "Licenses and source offer",
+        "description": "Voicebox's source is MIT. The distributed binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+        "sourceOffer": "Source offer",
+        "gpl": "GPL-3.0",
+        "thirdParty": "Third-party notices"
+      },
       "builtWith": "Built with",
       "buyCoffee": "Buy me a coffee",
       "license": "Licensed under <link>MIT</link>"
@@ -1389,6 +1457,11 @@
     "status": {
       "loaded": "Loaded"
     },
+    "licence": {
+      "tooltip": "Weights licence: {{licence}}",
+      "nonCommercialLabel": "{{licence}} · Non-commercial",
+      "nonCommercialTooltip": "Weights licence: {{licence}}. Non-commercial use only: do not use output commercially."
+    },
     "storage": {
       "location": "Storage location",
       "open": "Open",
@@ -1497,5 +1570,128 @@
     "duration": "About {{seconds}} seconds. Covers all key sounds, a question and an exclamation.",
     "newText": "New text",
     "languageFallback": "Generated texts exist in German and English; this one is in English."
+  },
+  "microphonePermission": {
+    "title": "Microphone access is blocked",
+    "blockedError": "Microphone access is blocked.",
+    "body": {
+      "windows": "Voicebox can't use your microphone because access was denied. If Windows is blocking it, choose Open privacy settings, turn on Microphone access and Let desktop apps access your microphone, then choose Try again.",
+      "macos": "Voicebox can't use your microphone because access was denied. Choose Open privacy settings and turn on Voicebox under Privacy & Security → Microphone. macOS applies the change after you quit and reopen Voicebox.",
+      "linux": "Voicebox can't use your microphone because access was denied. Check that a microphone is connected and that your desktop's sound or privacy settings allow Voicebox to use it, then choose Try again.",
+      "browser": "Your browser blocked microphone access for this page. Click the site settings icon next to the address bar, allow the microphone, then choose Try again."
+    },
+    "stillBlocked": {
+      "default": "Microphone access is still blocked. Check the settings above, then try again.",
+      "macos": "Microphone access is still blocked. If you just turned it on, quit and reopen Voicebox."
+    },
+    "retry": "Try again",
+    "retrying": "Trying…",
+    "openSettings": "Open privacy settings"
+  },
+  "setup": {
+    "title": "Set up Voicebox",
+    "subtitle": "A few quick steps to your first voice. You can skip any of them.",
+    "stepOf": "Step {{current}} of {{total}}",
+    "steps": {
+      "check": "Check",
+      "starter": "Starter voice",
+      "privacy": "Privacy",
+      "try": "Try it"
+    },
+    "actions": {
+      "skip": "Skip setup",
+      "back": "Back",
+      "continue": "Continue",
+      "finish": "Open Voicebox",
+      "recheck": "Re-check",
+      "download": "Download {{size}}",
+      "useVoice": "Use this voice",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "changeFolder": "Change folder",
+      "openLogs": "Open logs"
+    },
+    "check": {
+      "title": "Checking this computer",
+      "description": "Voicebox looks at your hardware to pick a voice engine that runs well here.",
+      "running": "Checking…",
+      "failed": "The check could not run: {{error}}",
+      "probe": {
+        "os": "System",
+        "ram": "Memory",
+        "disk": "Free disk",
+        "cache": "Model folder",
+        "accelerator": "Accelerator",
+        "network": "Model downloads"
+      },
+      "ramLow": "{{value}} · under 8 GB, so we'll use a light engine",
+      "cacheWritable": "Writable",
+      "cacheNotWritable": "Can't write here: {{error}}",
+      "diskLow": "{{value}} · tight for model downloads",
+      "cpuOnly": "Runs on CPU. Expect several seconds per sentence. We picked a light engine for you.",
+      "selfTestFailed": "GPU self-test failed, so Voicebox uses the CPU. {{reason}}",
+      "selfTestPending": "Testing the GPU…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms, downloads may be slow",
+      "networkOffline": "Can't reach {{host}}. You can still use models that are already downloaded."
+    },
+    "starter": {
+      "title": "Pick a starter voice",
+      "description": "We picked the tier that suits this computer. Every starter voice is licensed for commercial use.",
+      "recommended": "Recommended",
+      "tiers": {
+        "light": {
+          "name": "Light",
+          "summary": "Fast on any computer, including CPU-only."
+        },
+        "balanced": {
+          "name": "Balanced",
+          "summary": "More natural speech. Best with a GPU."
+        },
+        "best": {
+          "name": "Best",
+          "summary": "Highest quality. Needs a strong GPU and more disk."
+        }
+      },
+      "voice": "Voice: {{name}}",
+      "commercialOk": "Commercial OK",
+      "nonCommercial": "Non-commercial",
+      "totalDownload": "Download: {{size}}",
+      "alreadyDownloaded": "Already downloaded",
+      "needsDisk": "Needs {{needed}}, you have {{free}}",
+      "needsNetwork": "Needs a connection to download",
+      "unavailable": "Not available on this computer",
+      "offlineNothing": "You're offline and no starter voice is downloaded yet. Skip for now and download one later from Models.",
+      "downloading": "Downloading {{name}}…",
+      "progress": "{{percent}}% · {{done}} of {{total}}",
+      "speed": "{{speed}}/s",
+      "eta": "{{eta}} left",
+      "connecting": "Connecting…",
+      "downloadDone": "Downloaded. Your starter voice is ready.",
+      "downloadFailed": "Download failed",
+      "folderHint": "Models are saved in {{path}}. Logs are in Settings → Logs.",
+      "continueWhileDownloading": "You can continue while it downloads."
+    },
+    "privacy": {
+      "title": "Your voice stays on this computer",
+      "local": "Text, recordings and voices are processed and stored on this computer. Nothing is uploaded.",
+      "network": "Voicebox goes online only to download the models you choose and, in the desktop app, to check for updates.",
+      "noAccount": "There's no account to create and no usage tracking to turn off."
+    },
+    "try": {
+      "title": "Say hello",
+      "description": "Your starter voice reads a short welcome line.",
+      "waitingDownload": "Waiting for the voice to finish downloading…",
+      "preparing": "Preparing the voice…",
+      "generating": "Speaking…",
+      "renderedIn": "Rendered in {{seconds}} s",
+      "play": "Play again",
+      "failed": "That didn't work: {{error}}",
+      "noVoice": "There's no starter voice yet. Go back to pick one, or open Voicebox and download one later.",
+      "sttTitle": "Dictation check",
+      "sttAction": "Replay a sample",
+      "sttRunning": "Transcribing…",
+      "sttResult": "Heard: “{{text}}”"
+    }
   }
 }

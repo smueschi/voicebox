@@ -67,8 +67,8 @@ The server detects the best inference backend at startup:
 | macOS (Apple Silicon) | MLX | Metal / Neural Engine |
 | Windows / Linux (NVIDIA) | PyTorch | CUDA |
 | Linux (AMD) | PyTorch | ROCm |
-| Intel Arc | PyTorch | IPEX / XPU |
-| Windows (any GPU) | PyTorch | DirectML |
+| Intel Arc | PyTorch | XPU (from source only; not in the installers) |
+| Windows (any GPU) | PyTorch | DirectML (from source only; not in the installers) |
 | Any | PyTorch | CPU fallback |
 
 Detection is handled by `utils/platform_detect.py`. Both backends implement the same `TTSBackend` protocol, so the API layer is engine-agnostic.

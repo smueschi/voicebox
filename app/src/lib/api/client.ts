@@ -18,10 +18,15 @@ import type {
   HistoryResponse,
   ModelDownloadRequest,
   ModelStatusListResponse,
+  ReadinessResponse,
   PresetVoice,
   PersonalityTextResponse,
   ProfileSampleResponse,
   RocmStatus,
+  SetupCheck,
+  SetupCompleteRequest,
+  SetupStatus,
+  SetupTierId,
   StoryCreate,
   StoryDetailResponse,
   StoryItemBatchUpdate,
@@ -106,6 +111,29 @@ class ApiClient {
   // Health
   async getHealth(): Promise<HealthResponse> {
     return this.request<HealthResponse>('/health');
+  }
+
+  // First-run setup
+  async getSetupStatus(): Promise<SetupStatus> {
+    return this.request<SetupStatus>('/setup/status');
+  }
+
+  async getSetupCheck(refresh = false): Promise<SetupCheck> {
+    return this.request<SetupCheck>(`/setup/check${refresh ? '?refresh=true' : ''}`);
+  }
+
+  async createStarterProfile(tier: SetupTierId): Promise<VoiceProfileResponse> {
+    return this.request<VoiceProfileResponse>('/setup/starter-profile', {
+      method: 'POST',
+      body: JSON.stringify({ tier }),
+    });
+  }
+
+  async completeSetup(data: SetupCompleteRequest): Promise<SetupStatus> {
+    return this.request<SetupStatus>('/setup/complete', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
   }
 
   // Profiles
@@ -350,13 +378,6 @@ class ApiClient {
   async clearFailedGenerations(): Promise<{ deleted: number }> {
     return this.request<{ deleted: number }>(`/history/failed`, {
       method: 'DELETE',
-    });
-  }
-
-  async deleteGenerations(ids: string[]): Promise<{ deleted: number }> {
-    return this.request<{ deleted: number }>(`/history/delete-batch`, {
-      method: 'POST',
-      body: JSON.stringify({ ids }),
     });
   }
 
@@ -658,6 +679,11 @@ class ApiClient {
   }
 
   // Model Management
+  async getReadiness(speechModel?: string): Promise<ReadinessResponse> {
+    const query = speechModel ? `?speech_model=${encodeURIComponent(speechModel)}` : '';
+    return this.request<ReadinessResponse>(`/system/readiness${query}`);
+  }
+
   async getModelStatus(): Promise<ModelStatusListResponse> {
     return this.request<ModelStatusListResponse>('/models/status');
   }

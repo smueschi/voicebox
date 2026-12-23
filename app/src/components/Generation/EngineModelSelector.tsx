@@ -228,8 +228,10 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
   }, [selectableOptions, currentEngineAvailable, form]);
 
   const itemClass = compact ? 'text-xs text-muted-foreground' : undefined;
+  // The compact trigger has no room for the licence badge; the list shows it,
+  // and a non-commercial licence stays visible here too.
   const triggerClass = compact
-    ? 'h-8 text-xs bg-card border-border rounded-full hover:bg-background/50 transition-all'
+    ? 'h-8 text-xs bg-card border-border rounded-full hover:bg-background/50 transition-all [&_[data-licence=commercial]]:hidden'
     : undefined;
 
   return (
@@ -255,7 +257,7 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
               description={engineBestFor(opt.engine)}
             >
               <span className="inline-flex items-center gap-1.5">
-                {opt.label}
+                <span className="whitespace-nowrap">{opt.label}</span>
                 <ModelLicenceBadge
                   licence={modelsByName.get(opt.modelName)?.licence}
                   commercialUse={modelsByName.get(opt.modelName)?.commercial_use}

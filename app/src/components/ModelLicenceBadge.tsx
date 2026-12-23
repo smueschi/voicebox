@@ -16,6 +16,7 @@ export function ModelLicenceBadge({ licence, commercialUse, className }: ModelLi
   return (
     <Badge
       variant="outline"
+      data-licence={nonCommercial ? 'non-commercial' : 'commercial'}
       title={
         nonCommercial
           ? t('models.licence.nonCommercialTooltip', { licence })

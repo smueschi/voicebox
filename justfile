@@ -317,10 +317,8 @@ build-server: _ensure-venv
     $env:PATH = "{{ venv_bin }};$env:PATH"; \
     $triple = (rustc --print host-tuple); \
     New-Item -ItemType Directory -Path "{{ tauri_dir }}/src-tauri/binaries" -Force | Out-Null; \
-    & "{{ python }}" backend/build_binary.py; \
+    & "{{ python }}" backend/build_binary.py --onedir; \
     if ($LASTEXITCODE -ne 0) { throw "build_binary.py failed with exit code $LASTEXITCODE" }; \
-    Copy-Item "backend/dist/voicebox-server.exe" "{{ tauri_dir }}/src-tauri/binaries/voicebox-server-$triple.exe" -Force; \
-    Write-Host "Copied sidecar: voicebox-server-$triple.exe"; \
     & "{{ python }}" backend/build_binary.py --shim; \
     if ($LASTEXITCODE -ne 0) { throw "build_binary.py --shim failed with exit code $LASTEXITCODE" }; \
     Copy-Item "backend/dist/voicebox-mcp.exe" "{{ tauri_dir }}/src-tauri/binaries/voicebox-mcp-$triple.exe" -Force; \
@@ -359,7 +357,7 @@ build-tauri:
 
 [windows]
 build-tauri:
-    Set-Location "{{ tauri_dir }}"; bun run tauri build
+    Set-Location "{{ tauri_dir }}"; bun run tauri build --config src-tauri/tauri.onedir.conf.json
 
 # Build web app
 [unix]

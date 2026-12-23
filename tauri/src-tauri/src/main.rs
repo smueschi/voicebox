@@ -352,6 +352,15 @@ fn stale_server_stop_error(pid: u32, port: u16) -> String {
     )
 }
 
+/// The unpacked server folder next to the app, if this build ships one.
+fn bundled_server_dir(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    if !cfg!(windows) {
+        return None;
+    }
+    let dir = app.path().resource_dir().ok()?.join("server");
+    dir.join("voicebox-server.exe").is_file().then_some(dir)
+}
+
 struct ServerState {
     child: Mutex<Option<tauri_plugin_shell::process::CommandChild>>,
     server_pid: Mutex<Option<u32>>,
@@ -684,7 +693,15 @@ async fn start_server(
         }
     };
 
-    let sidecar_result = app.shell().sidecar("voicebox-server");
+    // Windows builds may ship the server as an unpacked folder (tauri.onedir.conf.json).
+    // The single-file sidecar unpacks itself to the temp folder on every launch.
+    let sidecar_result = match bundled_server_dir(&app) {
+        Some(dir) => {
+            println!("Using unpacked server at {:?}", dir);
+            Ok(app.shell().command(dir.join("voicebox-server.exe")).current_dir(dir))
+        }
+        None => app.shell().sidecar("voicebox-server"),
+    };
 
     let mut sidecar = match sidecar_result {
         Ok(s) => s,

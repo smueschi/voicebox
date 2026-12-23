@@ -56,7 +56,7 @@ def nvrtc_builtins_binaries() -> list[str]:
     return args
 
 
-def build_server(cuda=False, rocm=False):
+def build_server(cuda=False, rocm=False, onedir=False):
     """Build Python server as standalone binary.
 
     Args:
@@ -64,6 +64,8 @@ def build_server(cuda=False, rocm=False):
               voicebox-server-cuda instead of voicebox-server.
         rocm: If True, build with ROCm support and name the binary
               voicebox-server-rocm instead of voicebox-server.
+        onedir: If True, build the CPU server as a folder instead of a single
+              file. Skips unpacking to the temp folder at launch.
     """
     if cuda and rocm:
         raise ValueError("Cannot build with both CUDA and ROCm support")
@@ -82,8 +84,8 @@ def build_server(cuda=False, rocm=False):
     #   1. Server core (~200-400MB) — versioned with the app
     #   2. GPU libs (~2GB) — versioned independently (only redownloaded on
     #      GPU toolkit / torch major version changes)
-    # CPU builds remain --onefile for simplicity.
-    pack_mode = "--onedir" if (cuda or rocm) else "--onefile"
+    # CPU builds are --onefile (release sidecar) unless onedir is requested.
+    pack_mode = "--onedir" if (cuda or rocm or onedir) else "--onefile"
     args = [
         "server.py",  # Use server.py as entry point instead of main.py
         pack_mode,
@@ -902,9 +904,14 @@ if __name__ == "__main__":
         action="store_true",
         help="Build the voicebox-mcp stdio shim binary instead of the server",
     )
+    parser.add_argument(
+        "--onedir",
+        action="store_true",
+        help="Build the CPU server as a folder (no unpacking at launch) instead of a single file",
+    )
     cli_args = parser.parse_args()
     if cli_args.shim:
         build_shim()
     else:
-        build_server(cuda=cli_args.cuda, rocm=cli_args.rocm)
+        build_server(cuda=cli_args.cuda, rocm=cli_args.rocm, onedir=cli_args.onedir)
 

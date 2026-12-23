@@ -113,6 +113,7 @@ from .utils.platform_detect import get_backend_type
 from .utils.progress import get_progress_manager
 # Re-exported for backwards compatibility with callers importing it from here.
 from .utils.http import safe_content_disposition as safe_content_disposition
+from .utils.child_processes import stop_child_processes
 from .services.task_queue import create_background_task, init_queue
 from .routes import register_routers
 
@@ -375,6 +376,7 @@ async def _run_shutdown() -> None:
         llm.unload_llm_model()
     except Exception:
         logger.exception("Failed to unload LLM model")
+    stop_child_processes(final=False)
 
 
 app = create_app()

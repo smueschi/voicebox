@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from .. import config, models
 from ..services import tts
 from ..database import get_db
+from ..utils.child_processes import stop_child_processes
 from ..utils.platform_detect import get_backend_type, is_amd_rocm_capable
 
 router = APIRouter()
@@ -38,7 +39,10 @@ async def shutdown():
 
     async def shutdown_async():
         await asyncio.sleep(0.1)
-        os.kill(os.getpid(), signal.SIGTERM)
+        try:
+            await asyncio.to_thread(stop_child_processes)
+        finally:
+            os.kill(os.getpid(), signal.SIGTERM)
 
     asyncio.create_task(shutdown_async())
     return {"message": "Shutting down..."}
@@ -47,7 +51,7 @@ async def shutdown():
 @router.post("/watchdog/disable")
 async def watchdog_disable():
     """Disable the parent process watchdog so the server keeps running."""
-    from backend.server import disable_watchdog
+    from ..utils.parent_watchdog import disable_watchdog
 
     disable_watchdog()
     return {"message": "Watchdog disabled"}

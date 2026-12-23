@@ -36,12 +36,16 @@ from typing import Optional
 
 import numpy as np
 
+from . import child_processes
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_SETTINGS = {"enabled": True, "max_wer": 0.1, "max_attempts": 3, "best_of": 1}
 WHISPER_MODEL = "small"
 WHISPER_REPO = "Systran/faster-whisper-small"
 WHISPER_SAMPLE_RATE = 16000
+# The worker holds about 350 MB; it ends after this time without a check.
+IDLE_SECONDS = 600
 # A single misheard word in a short sentence is usually Whisper, not the TTS.
 MIN_WORD_ERRORS = 2
 
@@ -49,6 +53,8 @@ _PARA_TAG_RE = re.compile(r"\[[^\]]*\]")
 _pool: Optional[ProcessPoolExecutor] = None
 _model_dir: Optional[str] = None
 _pool_lock = threading.Lock()
+_active_checks = 0
+_idle_timer: Optional[threading.Timer] = None
 _worker_model = None  # lives in the worker process only
 
 
@@ -163,18 +169,55 @@ def _worker() -> tuple[ProcessPoolExecutor, str]:
         return _pool, _model_dir
 
 
+def _stop_idle_worker() -> None:
+    global _pool
+    with _pool_lock:
+        if _active_checks or _pool is None:
+            return
+        _pool.shutdown(wait=False)
+        _pool = None
+    logger.info("Quality check worker stopped after %d s without use", IDLE_SECONDS)
+
+
+def _check_started() -> None:
+    global _active_checks, _idle_timer
+    with _pool_lock:
+        _active_checks += 1
+        if _idle_timer is not None:
+            _idle_timer.cancel()
+            _idle_timer = None
+
+
+def _check_finished() -> None:
+    global _active_checks, _idle_timer
+    with _pool_lock:
+        _active_checks -= 1
+        if _active_checks == 0:
+            _idle_timer = threading.Timer(IDLE_SECONDS, _stop_idle_worker)
+            _idle_timer.daemon = True
+            _idle_timer.start()
+
+
 def transcribe(audio: np.ndarray, sample_rate: int, language: str) -> str:
     global _pool
-    pool, model_dir = _worker()
+    _check_started()
     try:
-        return pool.submit(_worker_transcribe, model_dir, _to_16k(audio, sample_rate), language).result(timeout=300)
-    except Exception:
-        # A crashed or stuck worker is replaced on the next call.
-        with _pool_lock:
-            if _pool is pool:
-                pool.shutdown(wait=False, cancel_futures=True)
-                _pool = None
-        raise
+        child_processes.refuse_if_stopping()
+        pool, model_dir = _worker()
+        try:
+            future = pool.submit(_worker_transcribe, model_dir, _to_16k(audio, sample_rate), language)
+            for worker in multiprocessing.active_children():
+                child_processes.bind_to_this_process(worker.pid)
+            return future.result(timeout=300)
+        except Exception:
+            # A crashed or stuck worker is replaced on the next call.
+            with _pool_lock:
+                if _pool is pool:
+                    pool.shutdown(wait=False, cancel_futures=True)
+                    _pool = None
+            raise
+    finally:
+        _check_finished()
 
 
 @dataclass

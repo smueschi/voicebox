@@ -48,6 +48,7 @@ import numpy as np
 
 from . import LANGUAGE_CODE_TO_NAME
 from .base import combine_voice_prompts as _combine_voice_prompts, is_model_cached, model_load_progress
+from ..utils import child_processes
 from ..utils.cache import cache_voice_prompt, get_cache_key, get_cached_voice_prompt
 
 logger = logging.getLogger(__name__)
@@ -146,76 +147,6 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-_kill_on_close_job = None
-
-
-def _bind_to_this_process(proc: subprocess.Popen) -> None:
-    """Windows: put the child in a job that dies with this process.
-
-    The app ends the server with TerminateProcess, so atexit never runs and a
-    tts-server would otherwise stay behind holding the model in GPU memory.
-    """
-    global _kill_on_close_job
-    if sys.platform != "win32":
-        return
-    try:
-        import ctypes
-        from ctypes import wintypes
-
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel32.CreateJobObjectW.restype = wintypes.HANDLE
-        kernel32.OpenProcess.restype = wintypes.HANDLE
-
-        class IO_COUNTERS(ctypes.Structure):
-            _fields_ = [(n, ctypes.c_ulonglong) for n in (
-                "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
-                "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
-
-        class BASIC_LIMIT(ctypes.Structure):
-            _fields_ = [
-                ("PerProcessUserTimeLimit", ctypes.c_longlong),
-                ("PerJobUserTimeLimit", ctypes.c_longlong),
-                ("LimitFlags", wintypes.DWORD),
-                ("MinimumWorkingSetSize", ctypes.c_size_t),
-                ("MaximumWorkingSetSize", ctypes.c_size_t),
-                ("ActiveProcessLimit", wintypes.DWORD),
-                ("Affinity", ctypes.c_size_t),
-                ("PriorityClass", wintypes.DWORD),
-                ("SchedulingClass", wintypes.DWORD),
-            ]
-
-        class EXTENDED_LIMIT(ctypes.Structure):
-            _fields_ = [
-                ("BasicLimitInformation", BASIC_LIMIT),
-                ("IoInfo", IO_COUNTERS),
-                ("ProcessMemoryLimit", ctypes.c_size_t),
-                ("JobMemoryLimit", ctypes.c_size_t),
-                ("PeakProcessMemoryUsed", ctypes.c_size_t),
-                ("PeakJobMemoryUsed", ctypes.c_size_t),
-            ]
-
-        if _kill_on_close_job is None:
-            job = kernel32.CreateJobObjectW(None, None)
-            if not job:
-                raise ctypes.WinError(ctypes.get_last_error())
-            info = EXTENDED_LIMIT()
-            info.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-            if not kernel32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):
-                raise ctypes.WinError(ctypes.get_last_error())
-            _kill_on_close_job = job
-
-        handle = kernel32.OpenProcess(0x0001 | 0x0100, False, proc.pid)  # PROCESS_TERMINATE | SET_QUOTA
-        if not handle:
-            raise ctypes.WinError(ctypes.get_last_error())
-        try:
-            if not kernel32.AssignProcessToJobObject(_kill_on_close_job, handle):
-                raise ctypes.WinError(ctypes.get_last_error())
-        finally:
-            kernel32.CloseHandle(handle)
-    except OSError as e:
-        logger.warning("Could not tie tts-server to the server process: %s", e)
-
-
 def _pid_file(exe: Path) -> Path:
     return exe.parent / "tts-server.pid"
 
@@ -309,6 +240,7 @@ class QwenCppTTSBackend:
                 talker = hf_hub_download(QWENTTS_HF_REPO, files[0])
                 codec = hf_hub_download(QWENTTS_HF_REPO, files[1])
 
+            child_processes.refuse_if_stopping()
             _kill_leftover(exe)
             settings = load_settings()
             device = settings["device"] if settings["device"] != "auto" else detect_device()
@@ -323,7 +255,7 @@ class QwenCppTTSBackend:
                     cmd, stdout=log, stderr=subprocess.STDOUT, cwd=str(exe.parent),
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )
-                _bind_to_this_process(self.proc)
+                child_processes.track(self.proc)
                 try:
                     _pid_file(exe).write_text(str(self.proc.pid))
                 except OSError:

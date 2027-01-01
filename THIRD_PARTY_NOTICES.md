@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- inputs-sha256: e381d12b958f698e82d060dcac729abaa96d1c6ac37702cc912317dac4615e66 -->
+<!-- inputs-sha256: 3d3cbfbf0f88d40fe7c677cc9183bce3abb1fca65f6af042c72a1a57589e3f2f -->
 
 Voicebox's own source code is MIT licensed (see `LICENSE`). The distributed
 desktop installers and server archives bundle the third-party software below.
@@ -179,7 +179,7 @@ The exact source of these components is attached to each GitHub release as
 | pathable | 0.6.0 | Apache-2.0; Apache Software License | https://github.com/p1c2u/pathable |
 | pedalboard | 0.9.20 | GPL-3.0 | - |
 | phonemizer-fork | 3.3.2 | GNU GENERAL PUBLIC LICENSE (text in package) | https://github.com/bootphon/phonemizer |
-| pillow | 12.3.0 | MIT-CMU | https://python-pillow.github.io |
+| pillow | 13.0.0 | MIT-CMU | https://python-pillow.org |
 | piper_phonemize | 1.5.9 | GPL-3.0 (LICENSE.md in the wheel; bundles espeak-ng) | https://github.com/rhasspy/piper-phonemize |
 | plac | 1.4.7 | BSD License | https://github.com/ialbert/plac |
 | platformdirs | 4.14.9 | MIT | https://github.com/tox-dev/platformdirs |
@@ -700,7 +700,7 @@ read from an installed environment.
 | quick-xml | 0.42.0 | MIT | https://github.com/tafia/quick-xml |
 | quinn | 0.11.9 | MIT OR Apache-2.0 | https://github.com/quinn-rs/quinn |
 | quinn-proto | 0.11.19 | MIT OR Apache-2.0 | https://github.com/quinn-rs/quinn |
-| quinn-udp | 0.5.14 | MIT OR Apache-2.0 | https://github.com/quinn-rs/quinn |
+| quinn-udp | 0.5.16 | MIT OR Apache-2.0 | https://github.com/quinn-rs/quinn |
 | quote | 1.0.44 | MIT OR Apache-2.0 | https://github.com/dtolnay/quote |
 | r-efi | 5.3.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | https://github.com/r-efi/r-efi |
 | r-efi | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | https://github.com/r-efi/r-efi |
@@ -747,7 +747,7 @@ read from an installed environment.
 | serde_core | 1.0.228 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | serde_derive | 1.0.228 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
-| serde_json | 1.0.149 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
 | serde_repr | 0.1.20 | MIT OR Apache-2.0 | https://github.com/dtolnay/serde-repr |
 | serde_spanned | 0.6.9 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | serde_spanned | 1.0.4 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
@@ -802,7 +802,7 @@ read from an installed environment.
 | tao | 0.34.5 | Apache-2.0 | https://github.com/tauri-apps/tao |
 | tao-macros | 0.1.3 | MIT OR Apache-2.0 | https://github.com/tauri-apps/tao |
 | tap | 1.0.1 | MIT | https://github.com/myrrlyn/tap |
-| tar | 0.4.44 | MIT OR Apache-2.0 | https://github.com/alexcrichton/tar-rs |
+| tar | 0.4.46 | MIT OR Apache-2.0 | https://github.com/composefs/tar-rs |
 | tauri | 2.9.5 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | tauri-codegen | 2.5.2 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | tauri-macros | 2.5.2 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
@@ -877,7 +877,7 @@ read from an installed environment.
 | web-time | 1.1.0 | MIT OR Apache-2.0 | https://github.com/daxpedda/web-time |
 | webkit2gtk | 2.0.1 | MIT | https://github.com/tauri-apps/webkit2gtk-rs |
 | webkit2gtk-sys | 2.0.1 | MIT | https://github.com/tauri-apps/webkit2gtk-rs |
-| webpki-roots | 1.0.5 | CDLA-Permissive-2.0 | https://github.com/rustls/webpki-roots |
+| webpki-roots | 1.0.12 | CDLA-Permissive-2.0 | https://github.com/rustls/webpki-roots |
 | webview2-com | 0.38.2 | MIT | https://github.com/wravery/webview2-rs |
 | webview2-com-macros | 0.8.1 | MIT | https://github.com/wravery/webview2-rs |
 | webview2-com-sys | 0.38.2 | MIT | https://github.com/wravery/webview2-rs |

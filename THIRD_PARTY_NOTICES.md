@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- inputs-sha256: 3d3cbfbf0f88d40fe7c677cc9183bce3abb1fca65f6af042c72a1a57589e3f2f -->
+<!-- inputs-sha256: 3449bff79c89474d18160165ce210d7a3d5b2e41a97b64f55a42f3d09f9a0e20 -->
 
 Voicebox's own source code is MIT licensed (see `LICENSE`). The distributed
 desktop installers and server archives bundle the third-party software below.
@@ -293,7 +293,7 @@ read from an installed environment.
 | mlx-audio | latest at build time | MIT | https://github.com/Blaizzy/mlx-audio |
 | miniaudio | latest at build time | MIT | https://github.com/irmen/pyminiaudio |
 
-## JavaScript app (119 packages)
+## JavaScript app (126 packages)
 
 | Package | Version | Licence | Source |
 | --- | --- | --- | --- |
@@ -306,7 +306,7 @@ read from an installed environment.
 | @floating-ui/dom | 1.7.4 | MIT | https://github.com/floating-ui/floating-ui |
 | @floating-ui/react-dom | 2.1.6 | MIT | https://github.com/floating-ui/floating-ui |
 | @floating-ui/utils | 0.2.10 | MIT | https://github.com/floating-ui/floating-ui |
-| @hookform/resolvers | 3.10.0 | MIT | https://github.com/react-hook-form/resolvers |
+| @hookform/resolvers | 5.9.2 | MIT | https://github.com/react-hook-form/resolvers |
 | @radix-ui/number | 1.1.1 | MIT | https://github.com/radix-ui/primitives |
 | @radix-ui/primitive | 1.1.3 | MIT | https://github.com/radix-ui/primitives |
 | @radix-ui/react-alert-dialog | 1.1.15 | MIT | https://github.com/radix-ui/primitives |
@@ -352,6 +352,7 @@ read from an installed environment.
 | @radix-ui/react-use-size | 1.1.1 | MIT | https://github.com/radix-ui/primitives |
 | @radix-ui/react-visually-hidden | 1.2.3 | MIT | https://github.com/radix-ui/primitives |
 | @radix-ui/rect | 1.1.1 | MIT | https://github.com/radix-ui/primitives |
+| @standard-schema/utils | 0.3.0 | MIT | https://github.com/standard-schema/standard-schema |
 | @tanstack/history | 1.154.14 | MIT | https://github.com/TanStack/router |
 | @tanstack/query-core | 5.90.20 | MIT | https://github.com/TanStack/query |
 | @tanstack/query-devtools | 5.92.0 | MIT | https://github.com/TanStack/query |
@@ -370,6 +371,7 @@ read from an installed environment.
 | @types/prop-types | 15.7.15 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/react | 18.3.27 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/react-dom | 18.3.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
+| ajv | 6.15.0 | MIT | https://github.com/ajv-validator/ajv |
 | aria-hidden | 1.2.6 | MIT | https://github.com/theKashey/aria-hidden |
 | class-variance-authority | 0.7.1 | Apache-2.0 | https://github.com/joe-bell/cva |
 | clsx | 2.1.1 | MIT | https://github.com/lukeed/clsx |
@@ -377,6 +379,8 @@ read from an installed environment.
 | csstype | 3.2.3 | MIT | https://github.com/frenic/csstype |
 | date-fns | 3.6.0 | MIT | https://github.com/date-fns/date-fns |
 | detect-node-es | 1.1.0 | MIT | https://github.com/thekashey/detect-node |
+| fast-deep-equal | 3.1.3 | MIT | https://github.com/epoberezkin/fast-deep-equal |
+| fast-json-stable-stringify | 2.1.0 | MIT | https://github.com/epoberezkin/fast-json-stable-stringify |
 | framer-motion | 12.29.0 | MIT | https://github.com/motiondivision/motion |
 | framer-motion | 12.36.0 | MIT | https://github.com/motiondivision/motion |
 | get-nonce | 1.0.1 | MIT | https://github.com/theKashey/get-nonce |
@@ -385,6 +389,7 @@ read from an installed environment.
 | i18next-browser-languagedetector | 8.2.1 | MIT | https://github.com/i18next/i18next-browser-languageDetector |
 | isbot | 5.1.34 | Unlicense | https://github.com/omrilotan/isbot |
 | js-tokens | 4.0.0 | MIT | https://github.com/lydell/js-tokens |
+| json-schema-traverse | 0.4.1 | MIT | https://github.com/epoberezkin/json-schema-traverse |
 | loose-envify | 1.4.0 | MIT | https://github.com/zertosh/loose-envify |
 | lucide-react | 0.454.0 | ISC | https://github.com/lucide-icons/lucide |
 | motion | 12.29.0 | MIT | https://github.com/motiondivision/motion |
@@ -392,6 +397,7 @@ read from an installed environment.
 | motion-dom | 12.36.0 | MIT | https://github.com/motiondivision/motion |
 | motion-utils | 12.27.2 | MIT | https://github.com/motiondivision/motion |
 | motion-utils | 12.36.0 | MIT | https://github.com/motiondivision/motion |
+| punycode | 2.3.1 | MIT | https://github.com/mathiasbynens/punycode.js |
 | react | 18.3.1 | MIT | https://github.com/facebook/react |
 | react-dom | 18.3.1 | MIT | https://github.com/facebook/react |
 | react-hook-form | 7.71.1 | MIT | https://github.com/react-hook-form/react-hook-form |
@@ -409,12 +415,13 @@ read from an installed environment.
 | tiny-warning | 1.0.3 | MIT | https://github.com/alexreardon/tiny-warning |
 | tslib | 2.8.1 | 0BSD | https://github.com/Microsoft/tslib |
 | typescript | 5.9.3 | Apache-2.0 | https://github.com/microsoft/TypeScript |
+| uri-js | 4.4.1 | BSD-2-Clause | https://github.com/garycourt/uri-js |
 | use-callback-ref | 1.3.3 | MIT | https://github.com/theKashey/use-callback-ref |
 | use-sidecar | 1.1.3 | MIT | https://github.com/theKashey/use-sidecar |
 | use-sync-external-store | 1.6.0 | MIT | https://github.com/facebook/react |
 | void-elements | 3.1.0 | MIT | https://github.com/pugjs/void-elements |
 | wavesurfer.js | 7.12.2 | BSD-3-Clause | https://github.com/katspaugh/wavesurfer.js |
-| zod | 3.25.76 | MIT | https://github.com/colinhacks/zod |
+| zod | 4.6.7 | MIT | https://github.com/colinhacks/zod |
 | zustand | 4.5.7 | MIT | https://github.com/pmndrs/zustand |
 
 ## Rust / Tauri shell (542 crates)

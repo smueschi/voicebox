@@ -50,6 +50,12 @@ IDLE_SECONDS = 600
 MIN_WORD_ERRORS = 2
 
 _PARA_TAG_RE = re.compile(r"\[[^\]]*\]")
+# Whisper writes "9 p.m.", "9 pm" or "9pm" for the same spoken words
+_AM_PM_RE = re.compile(r"(?<![^\W\d])([ap])\.\s?m\b\.?", re.IGNORECASE)
+_TEEN_OR_TENS = (
+    r"(?:ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen"
+    r"|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)"
+)
 _pool: Optional[ProcessPoolExecutor] = None
 _model_dir: Optional[str] = None
 _pool_lock = threading.Lock()
@@ -82,19 +88,35 @@ def save_settings(patch: dict) -> dict:
     return settings
 
 
+def _unify_english_numbers(words: str) -> str:
+    """Give years and round numbers the same words on both sides.
+
+    Whisper writes a spoken "twenty twenty-six" as "2026", which the spoken-form
+    rewrite turns into "two thousand and twenty-six".
+    """
+    words = re.sub(rf"\btwo thousand (?:and )?(?={_TEEN_OR_TENS}\b)", "twenty ", words)
+    words = re.sub(rf"\bone thousand nine hundred (?:and )?(?={_TEEN_OR_TENS}\b)", "nineteen ", words)
+    # "one hundred" = "a hundred" = "hundred", but "twenty one hundred" stays
+    return re.sub(r"(?<!ty )\b(?:one|a) (?=(?:hundred|thousand)\b)", "", words)
+
+
 def normalize_words(text: str, language: str) -> list[str]:
     """Spoken form, lower case, punctuation and hyphens removed."""
     from .text_prep import apply_rules, load_dictionary_text, parse_rules, spoken_form
 
     text = _PARA_TAG_RE.sub(" ", text)
+    if language == "en":
+        text = _AM_PM_RE.sub(r"\1m", text)
     try:
         # Whisper's capitalisation is arbitrary ("Nextrova.ch" vs "nextrova.ch")
         text = apply_rules(text, parse_rules(load_dictionary_text()), ignore_case=True)
         text = spoken_form(text, language, [])
     except Exception as e:  # comparison still works on the raw text
         logger.debug("spoken_form failed during quality check: %s", e)
-    text = text.lower().replace("ß", "ss")
-    return re.findall(r"\w+", text)
+    words = re.findall(r"\w+", text.lower().replace("ß", "ss"))
+    if language == "en":
+        words = _unify_english_numbers(" ".join(words)).split()
+    return words
 
 
 def word_errors(reference: list[str], hypothesis: list[str]) -> int:
@@ -118,6 +140,7 @@ class Verdict:
     words: int
     heard: str
     max_wer: float
+    heard_words: tuple[str, ...] = ()
 
     @property
     def wer(self) -> float:
@@ -236,8 +259,14 @@ class QualityCheck:
             logger.warning("Quality check skipped: %s", e)
             return None
         reference = normalize_words(text, self.language)
-        errors = word_errors(reference, normalize_words(heard, self.language))
-        return Verdict(errors=errors, words=len(reference), heard=heard, max_wer=self.max_wer)
+        heard_words = normalize_words(heard, self.language)
+        return Verdict(
+            errors=word_errors(reference, heard_words),
+            words=len(reference),
+            heard=heard,
+            max_wer=self.max_wer,
+            heard_words=tuple(heard_words),
+        )
 
 
 def get_quality_check(language: str) -> Optional[QualityCheck]:

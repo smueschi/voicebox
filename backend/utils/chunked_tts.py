@@ -441,6 +441,7 @@ async def generate_chunked(
         if quality_check is None:
             return await generate_one(chunk_text, chunk_seed)
         best = None
+        failed_as: set[tuple[str, ...]] = set()
         attempts = max(quality_check.max_attempts, quality_check.best_of)
         for attempt in range(attempts):
             attempt_seed = chunk_seed
@@ -477,6 +478,12 @@ async def generate_chunked(
                 verdict.wer * 100,
                 verdict.heard[:200],
             )
+            # Whisper heard the same words twice: a spelling or a name it does not
+            # know. Another seed will not help.
+            if verdict.heard_words and verdict.heard_words in failed_as:
+                logger.info("Quality check: heard the same words again, keeping %d word errors", best[0].errors)
+                break
+            failed_as.add(verdict.heard_words)
         return best[1], best[2]
 
     async def generate_segment(segment: str, seed: int | None) -> tuple[np.ndarray, int]:

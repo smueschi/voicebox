@@ -52,6 +52,8 @@ sub-talker values can be edited there as well.
   the text, after the same spoken-form rewrite on both sides. Chunks with missing
   or extra words (default: over 10 % and at least 2 words) are generated again
   with another seed, up to 3 attempts; the attempt with the fewest errors is kept.
+  If Whisper hears the same wrong words twice, Voicebox stops retrying. You can
+  read each attempt in `<data dir>/logs/voicebox.log`.
   Costs about 0.1× real time. Whisper runs in a separate worker process because
   CTranslate2's OpenMP runtime and PyTorch's cannot share a process on Windows.
   Applies to the generate / retry / regenerate pipeline, not to streaming or the

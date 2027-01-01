@@ -25,6 +25,23 @@ def test_english_numbers():
     assert spoken_form("1,000 and 2.5 %", "en", []) == "one thousand and two point five percent"
 
 
+@pytest.mark.parametrize("raw, spoken", [
+    ("at 9pm", "at nine pm"),
+    ("at 6.30pm", "at six:thirty pm"),
+    ("at 6.30 p.m.", "at six:thirty p.m."),
+    ("at 6:30 PM", "at six:thirty PM"),
+    ("2.5 amps", "two point five amps"),
+    ("January 5th", "January fifth"),
+    ("the 2nd, 3rd and 21st", "the second, third and twenty-first"),
+])
+def test_english_times_and_ordinals(raw, spoken):
+    assert spoken_form(raw, "en", []) == spoken
+
+
+def test_german_time_with_dot_is_not_a_decimal():
+    assert spoken_form("um 18.30 Uhr", "de", []) == spoken_form("um 18:30 Uhr", "de", [])
+
+
 def test_dictionary_matches_whole_words_only():
     assert spoken_form("KI und KIno", "de", [("KI", "Ka I")]) == "Ka I und KIno"
 

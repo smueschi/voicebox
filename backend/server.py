@@ -195,6 +195,9 @@ if __name__ == "__main__":
             logger.info(f"Setting data directory to: {args.data_dir}")
             config.set_data_dir(args.data_dir)
 
+        from backend.utils.log_file import attach_log_file
+        logger.info(f"Log file: {attach_log_file(config.get_data_dir())}")
+
         # Initialize database after data directory is set
         logger.info("Initializing database...")
         database.init_db()

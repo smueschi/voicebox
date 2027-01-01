@@ -120,6 +120,12 @@ def _number_words(number: str, lang: str) -> str:
         return number
 
 
+def _ordinal_words(number: str) -> str:
+    from num2words import num2words
+
+    return num2words(int(number), lang="en", to="ordinal")
+
+
 def spoken_form(text: str, language: str, rules: list[tuple[str, str]]) -> str:
     """Dictionary first, then currencies/percent and numbers (de/en only)."""
     text = apply_rules(text, rules)
@@ -132,9 +138,15 @@ def spoken_form(text: str, language: str, rules: list[tuple[str, str]]) -> str:
         text = re.sub(r"([\d'’.,]+)\s*%", r"\1 Prozent", text)
         text = re.sub(r"([\d'’.,]+)\s*€", r"\1 Euro", text)
         text = text.replace("&", " und ")
+        # Read "18.30 Uhr" as a time
+        text = re.sub(r"\b(\d{1,2})\.(\d{2})(?=\s*Uhr\b)", r"\1:\2", text)
     else:
         text = re.sub(r"([\d,.]+)\s*%", r"\1 percent", text)
         text = text.replace("&", " and ")
+        # "6.30pm" -> "6:30 pm", otherwise read as "six point three zeropm"
+        text = re.sub(r"(\d)(?=[ap]\.?m\b)", r"\1 ", text, flags=re.IGNORECASE)
+        text = re.sub(r"\b(\d{1,2})\.(\d{2})(?=\s*[ap]\.?m\b)", r"\1:\2", text, flags=re.IGNORECASE)
+        text = re.sub(r"(?<![\d,.])(\d+)(?:st|nd|rd|th)\b", lambda m: _ordinal_words(m.group(1)), text)
     number = r"\d{1,3}(?:['’.]\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?"
     text = re.sub(number, lambda m: _number_words(m.group(0), lang), text)
     # Keep line breaks (paragraphs matter for chunking); squeeze other whitespace
